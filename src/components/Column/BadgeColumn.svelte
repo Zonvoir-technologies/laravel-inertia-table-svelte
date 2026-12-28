@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableColumn, TableRow } from '../../types/table';
+  import type { TableColumn, TableRow } from '../../types/table.js';
 
   export interface BadgeColumnProps {
     column: TableColumn;
@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { useDisplayValue, resolveMeta } from '../../hooks/useCellValue';
+  import { useDisplayValue, resolveMeta } from '../../hooks/useCellValue.js';
   import CommonBadge from '../Common/CommonBadge.svelte';
 
   let { column, row }: BadgeColumnProps = $props();

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte';
+  import type { FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte.js';
 
   export type FilterInputProps = {
     definition: FilterDefinition;

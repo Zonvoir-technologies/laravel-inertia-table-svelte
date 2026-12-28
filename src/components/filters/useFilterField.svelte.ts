@@ -1,12 +1,12 @@
 import { twMerge } from 'tailwind-merge';
-import { useTableDarkMode } from '../../config/tableConfig.svelte';
+import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
 import type { SelectValue } from '../Common/CommonSelect.svelte';
 import type {
   FilterDefinition,
   FilterDraftState,
   FilterScalarValue,
   FilterValue,
-} from '../../hooks/useTableFilters.svelte';
+} from '../../hooks/useTableFilters.svelte.js';
 
 export function humanizeLabel(label: string): string {
   return String(label || '')

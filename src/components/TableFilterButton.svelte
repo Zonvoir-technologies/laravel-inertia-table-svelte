@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableFilterSource } from '../hooks/useTableFilters.svelte';
+  import type { TableFilterSource } from '../hooks/useTableFilters.svelte.js';
 
   export type TableFilterButtonProps = {
     open?: boolean;
@@ -13,8 +13,8 @@
   import { twMerge } from 'tailwind-merge';
   import CommonButton from './Common/CommonButton.svelte';
   import CommonBadge from './Common/CommonBadge.svelte';
-  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte';
-  import { useTableFilters } from '../hooks/useTableFilters.svelte';
+  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
+  import { useTableFilters } from '../hooks/useTableFilters.svelte.js';
 
   let {
     open = false,

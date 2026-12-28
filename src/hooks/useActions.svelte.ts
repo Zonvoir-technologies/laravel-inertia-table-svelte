@@ -1,8 +1,12 @@
 import { router } from '@inertiajs/svelte';
-import { normalizeTable } from '../helpers/normalizeTable';
-import { visitUrl } from '../helpers/visitUrl';
-import { openExternalUrl, safeNavigationUrl, sameOriginUrl } from '../helpers/safeUrl';
-import type { TableAction, TableDefinition, TableMetaValue, TableResource, TableRow, TableRowKey } from '../types/table';
+import { normalizeTable } from '../helpers/normalizeTable.js';
+import { isTableDefinition } from '../helpers/isTableDefinition.js';
+import { visitUrl } from '../helpers/visitUrl.js';
+import { openExternalUrl, safeNavigationUrl, sameOriginUrl } from '../helpers/safeUrl.js';
+import type { TableAction, TableDefinition, TableMetaValue, TableResource, TableRow, TableRowKey, TableUrl } from '../types/table.js';
+
+export const usesBrowserNavigation = (event: MouseEvent, link?: TableUrl | null): boolean =>
+  Boolean(link?.download) || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0;
 
 export type ActionExecutionPayload = { action: TableAction; response?: TableMetaValue };
 export type ActionSelectionMode = 'page' | 'all';
@@ -75,18 +79,6 @@ export type UseActionsApi = {
   performAction: (action: TableAction, keys?: TableRowKey[], selectionMode?: ActionSelectionMode) => void;
 };
 
-const isTableDefinition = <T extends TableRow>(
-  table: TableResource<T> | TableDefinition<T> | undefined,
-): table is TableDefinition<T> => {
-  return (
-    Boolean(table) &&
-    Array.isArray((table as TableDefinition<T>).rows) &&
-    Array.isArray((table as TableDefinition<T>).columns) &&
-    typeof (table as TableDefinition<T>).pagination === 'object' &&
-    typeof (table as TableDefinition<T>).sorting === 'object'
-  );
-};
-
 const normalizeCurrentTable = <T extends TableRow>(
   table: TableResource<T> | TableDefinition<T> | undefined,
 ): TableDefinition<T> | null => {
@@ -107,6 +99,92 @@ const rowKey = <T extends TableRow>(table: TableDefinition<T>, row: T): TableRow
   const value = row[key];
 
   return typeof value === 'string' || typeof value === 'number' ? value : null;
+};
+
+export const triggerDownload = (url: string): void => {
+  if (typeof document === 'undefined') return;
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
+export type ExecuteTableActionParams = {
+  action: TableAction;
+  table: TableDefinition | null;
+  keys: TableRowKey[];
+  selectionMode: ActionSelectionMode;
+  setLoadingAction: LoadingActionSetter;
+  onCustom: (action: TableAction, keys: TableRowKey[]) => void;
+  onExecuted?: (payload: ActionExecutionPayload) => void;
+};
+
+export const executeTableAction = ({
+  action,
+  table,
+  keys,
+  selectionMode,
+  setLoadingAction,
+  onCustom,
+  onExecuted,
+}: ExecuteTableActionParams): void => {
+  if (action.disabled) {
+    return;
+  }
+
+  if (action.url?.url) {
+    const url = safeNavigationUrl(action.url.url);
+    if (!url) return;
+    if (action.url.download) {
+      triggerDownload(url);
+      onExecuted?.({ action });
+      return;
+    }
+    if (action.url.target) {
+      openExternalUrl(url, action.url.target);
+      onExecuted?.({ action });
+      return;
+    }
+
+    visitUrl(url, {
+      method: action.url.method ?? 'get',
+      preserveScroll: action.url.preserveScroll ?? false,
+      preserveState: action.url.preserveState ?? false,
+    });
+    return;
+  }
+
+  if (!action.endpoint || action.type === 'custom') {
+    onCustom(action, keys);
+    return;
+  }
+
+  if (!table) {
+    return;
+  }
+
+  const endpoint = sameOriginUrl(action.endpoint);
+  if (!endpoint) return;
+
+  setLoadingAction(action.key);
+  router.visit(endpoint, {
+    method: 'post',
+    data: {
+      table: table.meta.table,
+      action: action.key,
+      keys,
+      selectionMode,
+      data: action.data ?? {},
+    },
+    preserveScroll: true,
+    preserveState: false,
+    onFinish: (): void => {
+      setLoadingAction((prev) => (prev === action.key ? null : prev));
+      onExecuted?.({ action });
+    },
+  });
 };
 
 export function useActions<T extends TableRow = TableRow>(
@@ -173,58 +251,22 @@ export function useActions<T extends TableRow = TableRow>(
     const resolvedKeys = keys ?? (currentOptions.selectedKeys ? [...currentOptions.selectedKeys] : [...selectedItems]);
     const resolvedMode = selectionMode ?? currentOptions.selectionMode ?? 'page';
 
-    if (action.url?.url) {
-      const url = safeNavigationUrl(action.url.url);
-      if (!url) return;
-      if (action.url.target) {
-        openExternalUrl(url, action.url.target);
-        currentOptions.onExecuted?.({ action });
-        return;
-      }
-
-      visitUrl(url, {
-        method: action.url.method ?? 'get',
-        preserveScroll: action.url.preserveScroll ?? false,
-        preserveState: action.url.preserveState ?? false,
-      });
-      return;
-    }
-
-    if (!action.endpoint || action.type === 'custom') {
-      performCustomAction(
-        action,
-        resolvedKeys,
-        setLoadingAction,
-        currentOptions.onCustomAction,
-        currentOptions.onExecuted,
-        { selectionMode: resolvedMode },
-      );
-      return;
-    }
-
-    if (!currentTable) {
-      return;
-    }
-
-    const endpoint = sameOriginUrl(action.endpoint);
-    if (!endpoint) return;
-
-    loadingAction = action.key;
-    router.visit(endpoint, {
-      method: 'post',
-      data: {
-        table: currentTable.meta.table,
-        action: action.key,
-        keys: resolvedKeys,
-        selectionMode: resolvedMode,
-        data: action.data ?? {},
-      },
-      preserveScroll: true,
-      preserveState: false,
-      onFinish: (): void => {
-        loadingAction = null;
-        currentOptions.onExecuted?.({ action });
-      },
+    executeTableAction({
+      action,
+      table: currentTable,
+      keys: resolvedKeys,
+      selectionMode: resolvedMode,
+      setLoadingAction,
+      onExecuted: currentOptions.onExecuted,
+      onCustom: (targetAction, targetKeys) =>
+        performCustomAction(
+          targetAction,
+          targetKeys,
+          setLoadingAction,
+          currentOptions.onCustomAction,
+          currentOptions.onExecuted,
+          { selectionMode: resolvedMode },
+        ),
     });
   };
 

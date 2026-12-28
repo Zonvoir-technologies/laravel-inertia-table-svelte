@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { UseKanbanReturn } from '../../hooks/useKanban.svelte';
+  import type { UseKanbanReturn } from '../../hooks/useKanban.svelte.js';
   import type {
     CardColumnUpdatedPayload,
     KanbanCardClickPayload,
@@ -10,7 +10,7 @@
     KanbanPayload,
     TableDefinition,
     TableEmptyState,
-  } from '../../types/table';
+  } from '../../types/table.js';
   import type { KanbanCardSlotProps } from './KanbanCardList.svelte';
 
   export interface KanbanBoardProps {
@@ -50,12 +50,12 @@
 
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
-  import { useTableConfiguration } from '../../config/tableConfig.svelte';
-  import { useKanban } from '../../hooks/useKanban.svelte';
-  import { normalizeTable } from '../../helpers/normalizeTable';
-  import { syncKanbanHistory } from '../../helpers/syncKanbanHistory';
-  import { openExternalUrl, safeNavigationUrl } from '../../helpers/safeUrl';
-  import { visitUrl } from '../../helpers/visitUrl';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
+  import { useKanban } from '../../hooks/useKanban.svelte.js';
+  import { normalizeTable } from '../../helpers/normalizeTable.js';
+  import { syncKanbanHistory } from '../../helpers/syncKanbanHistory.js';
+  import { openExternalUrl, safeNavigationUrl } from '../../helpers/safeUrl.js';
+  import { visitUrl } from '../../helpers/visitUrl.js';
   import KanbanColumn from './KanbanColumn.svelte';
   import CommonIcon from '../Common/CommonIcon.svelte';
 
@@ -308,6 +308,12 @@
     activeDragColumnKey = null;
   };
 
+  const computeInsertIndex = (fromIndex: number, targetIndex: number, position: 'left' | 'right'): number => {
+    if (position === 'right' && fromIndex > targetIndex) return targetIndex + 1;
+    if (position === 'left' && fromIndex < targetIndex) return targetIndex - 1;
+    return targetIndex;
+  };
+
   const handleColumnDrop = async (
     targetColumnKey: string,
     position: 'left' | 'right',
@@ -321,20 +327,13 @@
 
     const currentKeys = columns.map((c) => c.key);
     const fromIndex = currentKeys.indexOf(sourceKey);
-    let toIndex = currentKeys.indexOf(targetColumnKey);
+    const targetIndex = currentKeys.indexOf(targetColumnKey);
 
-    if (fromIndex === -1 || toIndex === -1) {
+    if (fromIndex === -1 || targetIndex === -1) {
       return;
     }
 
-    if (position === 'right' && fromIndex < toIndex) {
-      // toIndex stays
-    } else if (position === 'right' && fromIndex > toIndex) {
-      toIndex += 1;
-    } else if (position === 'left' && fromIndex < toIndex) {
-      toIndex -= 1;
-    }
-
+    const toIndex = computeInsertIndex(fromIndex, targetIndex, position);
     const newKeys = [...currentKeys];
     const [removed] = newKeys.splice(fromIndex, 1);
     newKeys.splice(toIndex, 0, removed);
@@ -373,7 +372,7 @@
       <button
         type="button"
         class="ml-2 font-semibold hover:underline cursor-pointer"
-        aria-label="Dismiss error"
+        aria-label={tableConfig.labels.dismissError}
         onclick={handleDismissError}
       >
         Dismiss

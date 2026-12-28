@@ -36,9 +36,17 @@ Expressive, server-driven tables for Laravel & Inertia — built with Svelte 5 r
 | Dependency | Version |
 | :--- | :--- |
 | `svelte` | `^5.0.0` |
-| `@inertiajs/svelte` | `^2.0.0 \|\| ^3.0.0` |
+| `@inertiajs/svelte` | `^2.0.0 \|\| ^3.0.0` (v2 tested in CI; v3 uses stubbed unit tests) |
 | `tailwindcss` | `^3.4.0 \|\| ^4.0.0` |
 | `zonvoir/laravel-inertia-table` | Laravel companion package |
+
+### Icons & Content Security Policy
+
+Built-in default icons render as inline SVG with no external network requests. If you configure custom icon names using Iconify identifiers (for example `'mdi:account'`), `@iconify/svelte` fetches them from `https://api.iconify.design`. Under a strict Content Security Policy, allow that origin in `connect-src` or pass custom Svelte icon components instead.
+
+### Large Datasets & Selection Modes
+
+Keep server-driven pagination modest (recommended: 10–100 rows per page; avoid rendering thousands of unvirtualized rows or kanban cards at once). Row selection currently operates on loaded rows (`'page'` mode); the `'all'` selection mode in the type definitions is not exposed by the default UI.
 
 ---
 
@@ -315,7 +323,7 @@ npm install
 npm run typecheck   # svelte-check --tsconfig ./tsconfig.json
 npm run lint        # eslint .
 npm test            # vitest run
-npm run build       # vite build
+npm run build       # svelte-package -i src -o dist --tsconfig tsconfig.build.json
 ```
 
 ---

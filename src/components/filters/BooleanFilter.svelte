@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte';
+  import type { FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte.js';
 
   export type BooleanFilterProps = {
     definition: FilterDefinition;
@@ -12,8 +12,9 @@
 
 <script lang="ts">
   import CommonSelect, { type SelectOption, type SelectValue } from '../Common/CommonSelect.svelte';
-  import { useFilterField } from './useFilterField.svelte';
-  import type { FilterValue } from '../../hooks/useTableFilters.svelte';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
+  import { useFilterField } from './useFilterField.svelte.js';
+  import type { FilterValue } from '../../hooks/useTableFilters.svelte.js';
 
   let {
     definition,
@@ -22,6 +23,8 @@
     onChange,
     onEnter,
   }: BooleanFilterProps = $props();
+
+  const tableConfig = $derived(useTableConfiguration());
 
   const field = useFilterField(() => ({
     definition,
@@ -112,7 +115,7 @@
           class={field.clearButtonClass}
           onclick={() => onChange?.(null)}
         >
-          Clear
+          {tableConfig.labels.clear}
         </button>
       {/if}
     </div>

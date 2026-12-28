@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/svelte';
-import type { TableMeta } from '../types/table';
+import type { TableMeta } from '../types/table.js';
 
 export type VisitUrlOptions = {
   replace?: boolean;

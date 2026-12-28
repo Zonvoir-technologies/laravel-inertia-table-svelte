@@ -4,8 +4,8 @@
     FilterDefinition,
     FilterDraftState,
     TableFilterSource,
-  } from '../hooks/useTableFilters.svelte';
-  import type { FilterSlotsMap } from '../hooks/useTableContext.svelte';
+  } from '../hooks/useTableFilters.svelte.js';
+  import type { FilterSlotsMap } from '../hooks/useTableContext.svelte.js';
 
   export type TableFilterDrawerProps = {
     open?: boolean;
@@ -28,17 +28,18 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { twMerge } from 'tailwind-merge';
-  import { portal } from '../actions/portal';
+  import { portal } from '../actions/portal.js';
+  import { focusTrap } from '../actions/focusTrap.js';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte';
-  import { usePageScrollLock } from '../hooks/usePageScrollLock';
-  import { useFilterSlots } from '../hooks/useTableContext.svelte';
+  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
+  import { usePageScrollLock } from '../hooks/usePageScrollLock.js';
+  import { useFilterSlots } from '../hooks/useTableContext.svelte.js';
   import {
     useTableFilters,
     hasInvalidDraft,
     type FilterValue,
     type ExtensibleTable,
-  } from '../hooks/useTableFilters.svelte';
+  } from '../hooks/useTableFilters.svelte.js';
   import FilterEditor from './filters/FilterEditor.svelte';
   import ActiveFilters from './ActiveFilters.svelte';
 
@@ -203,26 +204,6 @@
     onClose?.();
   };
 
-  const onDialogKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      close();
-    } else if (event.key === 'Tab' && dialogRef) {
-      const focusables = dialogRef.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-  };
-
   const handleEditFilter = (index: number): void => {
     const activeItem = filtersApi.editFilter(index);
     if (activeItem) {
@@ -298,12 +279,12 @@
     <div class="fixed inset-y-0 right-0 flex max-w-full pl-10">
       <div
         bind:this={dialogRef}
+        use:focusTrap={{ enabled: open, onEscape: close }}
         class={[drawerClasses, darkState.isDark ? darkState.darkClass : ''].filter(Boolean).join(' ')}
         role="dialog"
         aria-modal="true"
         aria-label="Table filters"
         tabindex="-1"
-        onkeydown={onDialogKeydown}
       >
         <div class={drawerHeaderClasses}>
           <div class="flex items-center gap-2.5">

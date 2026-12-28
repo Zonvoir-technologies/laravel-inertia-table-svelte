@@ -5,7 +5,7 @@
     TableCellValue,
     TableColumn,
     TableRow,
-  } from '../types/table';
+  } from '../types/table.js';
 
   export type EditableValueUpdatedPayload = {
     value: TableCellValue;
@@ -30,13 +30,26 @@
 
 <script lang="ts">
   import { router } from '@inertiajs/svelte';
-  import type { RequestPayload } from '@inertiajs/core';
   import { tick } from 'svelte';
-  import type { ColumnEditor, ColumnEditorOption } from '../types/table';
-  import { jsonRequestHeaders } from '../helpers/requestHeaders';
-  import { safeImageUrl, sameOriginUrl } from '../helpers/safeUrl';
+  import type { ColumnEditor, ColumnEditorOption } from '../types/table.js';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
+  import { jsonRequestHeaders } from '../helpers/requestHeaders.js';
+  import { safeImageUrl, sameOriginUrl } from '../helpers/safeUrl.js';
   import CommonDatepicker from './Common/CommonDatepicker.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
+
+  const toBoolean = (val: TableCellValue): boolean => {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'number') return val !== 0;
+    if (typeof val === 'string') {
+      const normalized = val.trim().toLowerCase();
+      if (normalized === '' || normalized === '0' || normalized === 'false' || normalized === 'no' || normalized === 'off') {
+        return false;
+      }
+      return true;
+    }
+    return Boolean(val);
+  };
 
   const valuesMatch = (left: TableCellValue, right: TableCellValue): boolean =>
     left === right ||
@@ -65,6 +78,9 @@
     onError,
     children,
   }: EditableValueProps = $props();
+
+  const tableConfig = $derived(useTableConfiguration());
+  const errorId = $props.id();
 
   let saving = $state(false);
   let draft = $state<string | number>('');
@@ -190,7 +206,7 @@
 
       router.visit(endpoint, {
         method: 'post',
-        data: data as unknown as RequestPayload,
+        data: data as unknown as Parameters<typeof router.visit>[1] extends { data?: infer D } ? D : never,
         preserveScroll: true,
         preserveState: false,
         onSuccess: (): void => finish(true),
@@ -237,18 +253,24 @@
     const current = editor;
     const recordId = row._edit_key ?? row._primary_key ?? row.id;
     if (!current?.endpoint || !tableClass || recordId === null || recordId === undefined) {
-      onError?.('This editable field is missing its update configuration.');
+      const message = 'This editable field is missing its update configuration.';
+      errorMessage = message;
+      onError?.(message);
       return false;
     }
 
     const endpoint = sameOriginUrl(current.endpoint);
     if (!endpoint) {
-      onError?.('The update endpoint must use the same origin.');
+      const message = 'The update endpoint must use the same origin.';
+      errorMessage = message;
+      onError?.(message);
       return false;
     }
 
     if (current.type === 'image-url' && nextValue && !safeImageUrl(String(nextValue))) {
-      onError?.('Image URLs must use a supported and safe URL scheme.');
+      const message = 'Image URLs must use a supported and safe URL scheme.';
+      errorMessage = message;
+      onError?.(message);
       return false;
     }
 
@@ -293,7 +315,7 @@
       return;
     }
     if (editor?.type === 'boolean') {
-      await save(!value);
+      await save(!toBoolean(value));
     }
   };
 
@@ -391,16 +413,22 @@
 <span
   class="inline-flex min-w-0 items-center"
   role="presentation"
-  onpointerdown={(e) => e.stopPropagation()}
-  onclick={(e) => e.stopPropagation()}
-  onkeydown={(e) => e.stopPropagation()}
+  onpointerdown={(e) => {
+    if (interactive) e.stopPropagation();
+  }}
+  onclick={(e) => {
+    if (interactive) e.stopPropagation();
+  }}
+  onkeydown={(e) => {
+    if (interactive) e.stopPropagation();
+  }}
 >
   {#if interactive && (editor?.emit || !persists || editor?.type === 'boolean')}
     <button
       type="button"
       class="inline-flex min-w-0 items-center text-left cursor-pointer disabled:cursor-wait disabled:opacity-60"
       disabled={saving}
-      aria-label={`Edit ${column.label}`}
+      aria-label={tableConfig.labels.editField(column.label)}
       data-test={`editable-${columnAttr}`}
       onclick={(e) => {
         void handleDirect(e);
@@ -463,8 +491,9 @@
           class="w-auto max-w-full min-w-[1ch] appearance-none border-0 bg-transparent p-0 text-current [field-sizing:content] [font:inherit] [letter-spacing:inherit] [line-height:inherit] [text-align:inherit] outline-none disabled:cursor-wait disabled:opacity-60"
           size={inlineInputSize}
           disabled={saving}
-          aria-label={`Edit ${column.label}`}
+          aria-label={tableConfig.labels.editField(column.label)}
           aria-invalid={errorMessage ? 'true' : undefined}
+          aria-describedby={errorMessage ? errorId : undefined}
           data-test="editable-input"
           oninput={(e) => {
             const target = e.currentTarget;
@@ -476,6 +505,11 @@
           }}
           onkeydown={handleInlineKeydown}
         />
+        {#if errorMessage}
+          <span id={errorId} role="alert" class="mt-0.5 text-[11px] text-red-600 dark:text-red-400">
+            {errorMessage}
+          </span>
+        {/if}
       </span>
     {/if}
   {:else if interactive}
@@ -509,7 +543,7 @@
                 value={search}
                 type="search"
                 class="mb-1.5 w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-[var(--zt-primary,#64748b)] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                placeholder="Search options..."
+                placeholder={tableConfig.labels.searchOptions}
                 data-test="editable-select-search"
                 oninput={(e) => {
                   search = e.currentTarget.value;
@@ -554,7 +588,7 @@
                 </button>
               {/each}
               {#if filteredOptions.length === 0}
-                <div class="px-2.5 py-3 text-xs text-slate-400">No options found.</div>
+                <div class="px-2.5 py-3 text-xs text-slate-400">{tableConfig.labels.noOptionsFound}</div>
               {/if}
             </div>
           </div>
@@ -572,6 +606,7 @@
                 ].join(' ')}
                 disabled={saving}
                 aria-invalid={errorMessage ? 'true' : undefined}
+                aria-describedby={errorMessage ? errorId : undefined}
                 data-test="editable-textarea"
                 oninput={(e) => {
                   errorMessage = null;
@@ -592,6 +627,7 @@
                 ].join(' ')}
                 disabled={saving}
                 aria-invalid={errorMessage ? 'true' : undefined}
+                aria-describedby={errorMessage ? errorId : undefined}
                 data-test="editable-input"
                 oninput={(e) => {
                   const target = e.currentTarget;
@@ -604,6 +640,11 @@
                 onkeydown={(e) => handleInputKeydown(e, close)}
               />
             {/if}
+            {#if errorMessage}
+              <p id={errorId} role="alert" class="text-[11px] text-red-600 dark:text-red-400">
+                {errorMessage}
+              </p>
+            {/if}
             <div class="flex justify-end">
               <button
                 type="button"
@@ -614,7 +655,7 @@
                   void saveAndClose(close);
                 }}
               >
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? tableConfig.labels.saving : tableConfig.labels.save}
               </button>
             </div>
           </div>

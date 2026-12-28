@@ -1,11 +1,12 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { TableColumn } from '../types/table';
+  import type { TableColumn } from '../types/table.js';
 
   export type SortDirection = 'asc' | 'desc';
 
   export type TableHeaderDropdownProps = {
     column: TableColumn;
+    sortDirection?: SortDirection | null;
     canStick: boolean;
     isSticky: boolean;
     triggerClass?: string | string[];
@@ -17,13 +18,14 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
   import CommonButton from './Common/CommonButton.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
 
   let {
     column,
+    sortDirection = null,
     canStick,
     isSticky,
     triggerClass,
@@ -61,7 +63,7 @@
       }}
     >
       {@render headerContent?.()}
-      <CommonIcon icon="sort" />
+      <CommonIcon icon={sortDirection === 'asc' ? 'sortAscending' : sortDirection === 'desc' ? 'sortDescending' : 'sort'} />
     </div>
   {/snippet}
 

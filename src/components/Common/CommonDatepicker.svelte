@@ -50,9 +50,9 @@
 
 <script lang="ts">
   import { SvelteDate } from 'svelte/reactivity';
-  import { portal } from '../../actions/portal';
-  import { useFloatingPopover } from '../../hooks/useFloatingPopover.svelte';
-  import { useTableConfiguration, useTableDarkMode } from '../../config/tableConfig.svelte';
+  import { portal } from '../../actions/portal.js';
+  import { useFloatingPopover } from '../../hooks/useFloatingPopover.svelte.js';
+  import { useTableConfiguration, useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   interface DayCell {
     date: Date;

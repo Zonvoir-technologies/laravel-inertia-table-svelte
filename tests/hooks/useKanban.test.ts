@@ -275,7 +275,6 @@ describe('useKanban hook', () => {
         method: 'POST',
         body: JSON.stringify({
           table: 'tasks',
-          columns: [],
           settings: {
             kanban: {
               columns: ['done', 'todo'],

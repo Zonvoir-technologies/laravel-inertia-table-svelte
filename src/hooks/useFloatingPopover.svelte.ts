@@ -1,6 +1,6 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { styleObjectToString, type FloatingPositionStyle } from './useFloatingPosition.svelte';
-import { useScrollContainerLock } from './useScrollContainerLock.svelte';
+import { styleObjectToString, type FloatingPositionStyle } from './useFloatingPosition.svelte.js';
+import { useScrollContainerLock } from './useScrollContainerLock.svelte.js';
 
 export interface UseFloatingPopoverOptions {
   triggerRef: () => HTMLElement | null | undefined;
@@ -163,48 +163,44 @@ export function useFloatingPopover(options: UseFloatingPopoverOptions) {
     options.onClose?.();
   };
 
-  try {
-    $effect(() => {
-      if (typeof document === 'undefined') return;
-      document.addEventListener('pointerdown', handleDocumentClick, true);
-      return () => {
-        document.removeEventListener('pointerdown', handleDocumentClick, true);
-      };
-    });
+  $effect(() => {
+    if (typeof document === 'undefined') return;
+    document.addEventListener('pointerdown', handleDocumentClick, true);
+    return () => {
+      document.removeEventListener('pointerdown', handleDocumentClick, true);
+    };
+  });
 
-    $effect(() => {
-      if (options.isOpen()) {
-        lockScrollContainer();
-        const initTimer = setTimeout(() => {
-          if (typeof window !== 'undefined') {
-            windowWidth = window.innerWidth;
-          }
-          isDark = computeIsDark();
-          ensureParentOverflow();
-          updatePlacement();
-          updateParentLinks();
-        }, 0);
-        addPositionListeners();
-        return () => {
-          clearTimeout(initTimer);
-        };
-      } else {
-        unlockScrollContainer();
-        restoreParentOverflow();
-        removePositionListeners();
-      }
-    });
-
-    $effect(() => {
+  $effect(() => {
+    if (options.isOpen()) {
+      lockScrollContainer();
+      const initTimer = setTimeout(() => {
+        if (typeof window !== 'undefined') {
+          windowWidth = window.innerWidth;
+        }
+        isDark = computeIsDark();
+        ensureParentOverflow();
+        updatePlacement();
+        updateParentLinks();
+      }, 0);
+      addPositionListeners();
       return () => {
-        restoreParentOverflow();
-        unlockScrollContainer();
-        removePositionListeners();
+        clearTimeout(initTimer);
       };
-    });
-  } catch {
-    // Allow calling outside component effect root in unit tests.
-  }
+    } else {
+      unlockScrollContainer();
+      restoreParentOverflow();
+      removePositionListeners();
+    }
+  });
+
+  $effect(() => {
+    return () => {
+      restoreParentOverflow();
+      unlockScrollContainer();
+      removePositionListeners();
+    };
+  });
 
   return {
     get windowWidth() {

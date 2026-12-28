@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { useTableDarkMode } from '../../config/tableConfig.svelte';
+  import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   export interface CommonCheckboxProps {
     checked?: boolean;

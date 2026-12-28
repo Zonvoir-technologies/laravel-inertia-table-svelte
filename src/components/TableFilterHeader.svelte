@@ -4,8 +4,8 @@
     FilterDefinition,
     FilterDraftState,
     TableFilterSource,
-  } from '../hooks/useTableFilters.svelte';
-  import type { FilterSlotsMap } from '../hooks/useTableContext.svelte';
+  } from '../hooks/useTableFilters.svelte.js';
+  import type { FilterSlotsMap } from '../hooks/useTableContext.svelte.js';
 
   export type TableFilterHeaderProps = {
     open?: boolean;
@@ -34,8 +34,8 @@
   import CommonButton from './Common/CommonButton.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte';
-  import { useFilterSlots } from '../hooks/useTableContext.svelte';
+  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
+  import { useFilterSlots } from '../hooks/useTableContext.svelte.js';
   import FilterEditor from './filters/FilterEditor.svelte';
   import {
     useTableFilters,
@@ -45,7 +45,7 @@
     useClauseSymbols,
     type FilterValue,
     type ExtensibleTable,
-  } from '../hooks/useTableFilters.svelte';
+  } from '../hooks/useTableFilters.svelte.js';
 
   let {
     open = false,

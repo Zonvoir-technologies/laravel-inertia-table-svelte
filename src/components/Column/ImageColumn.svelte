@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { ImageConfig, TableColumn, TableRow } from '../../types/table';
+  import type { ImageConfig, TableColumn, TableRow } from '../../types/table.js';
 
   export type ImageColumnProps = {
     column: TableColumn;
@@ -13,9 +13,9 @@
 
 <script lang="ts">
   import { twMerge } from 'tailwind-merge';
-  import type { TableCellValue } from '../../types/table';
+  import type { TableCellValue } from '../../types/table.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
-  import { safeImageUrl } from '../../helpers/safeUrl';
+  import { safeImageUrl } from '../../helpers/safeUrl.js';
 
   let {
     column,
@@ -139,6 +139,8 @@
             src={url}
             alt={image.alt}
             title={image.title || undefined}
+            loading="lazy"
+            decoding="async"
             class={mediaClasses}
             style={mediaStyle}
             data-test="table-image"

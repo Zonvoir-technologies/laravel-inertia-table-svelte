@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { portal } from '../../actions/portal';
+  import { portal } from '../../actions/portal.js';
   import {
     useFloatingPosition,
     type FloatingPositionContext,
     type FloatingPositionStyle,
-  } from '../../hooks/useFloatingPosition.svelte';
-  import { useScrollContainerLock } from '../../hooks/useScrollContainerLock.svelte';
-  import { useTableConfiguration, useTableDarkMode } from '../../config/tableConfig.svelte';
+  } from '../../hooks/useFloatingPosition.svelte.js';
+  import { useScrollContainerLock } from '../../hooks/useScrollContainerLock.svelte.js';
+  import { useTableConfiguration, useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   interface PopoverElement extends HTMLElement {
     __parentMenu?: HTMLElement;

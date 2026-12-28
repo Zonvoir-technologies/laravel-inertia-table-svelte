@@ -40,7 +40,7 @@ export { default as SetFilter, type SetFilterProps } from './components/filters/
 export { default as FilterInput, type FilterInputProps } from './components/filters/FilterInput.svelte';
 export { default as FilterEditor, type FilterEditorProps } from './components/filters/FilterEditor.svelte';
 export { default as FilterWrapper, type FilterWrapperProps } from './components/filters/FilterWrapper.svelte';
-export { useFilterField, humanizeLabel } from './components/filters/useFilterField.svelte';
+export { useFilterField, humanizeLabel } from './components/filters/useFilterField.svelte.js';
 export {
   default as CommonSelect,
   type CommonSelectProps,
@@ -73,14 +73,14 @@ export { default as KanbanEmptyState, type KanbanEmptyStateProps } from './compo
 export { default as KanbanCardMovementMenu, type KanbanCardMovementMenuProps } from './components/kanban/KanbanCardMovementMenu.svelte';
 export { default as EditableValue, type EditableValueProps, type EditableValueUpdatedPayload } from './components/EditableValue.svelte';
 
-export { useTable } from './hooks/useTable.svelte';
-export { useActions } from './hooks/useActions.svelte';
-export { useFloatingPopover } from './hooks/useFloatingPopover.svelte';
-export { useFloatingPosition } from './hooks/useFloatingPosition.svelte';
-export { usePageScrollLock } from './hooks/usePageScrollLock';
-export { useScrollContainerLock, type ScrollContainerLock } from './hooks/useScrollContainerLock.svelte';
-export { useColumnPersistence, type UseColumnPersistenceOptions, type UseColumnPersistenceReturn } from './hooks/useColumnPersistence.svelte';
-export { useKanban, type UseKanbanOptions, type UseKanbanReturn } from './hooks/useKanban.svelte';
+export { useTable } from './hooks/useTable.svelte.js';
+export { useActions } from './hooks/useActions.svelte.js';
+export { useFloatingPopover } from './hooks/useFloatingPopover.svelte.js';
+export { useFloatingPosition } from './hooks/useFloatingPosition.svelte.js';
+export { usePageScrollLock } from './hooks/usePageScrollLock.js';
+export { useScrollContainerLock, type ScrollContainerLock } from './hooks/useScrollContainerLock.svelte.js';
+export { useColumnPersistence, type UseColumnPersistenceOptions, type UseColumnPersistenceReturn } from './hooks/useColumnPersistence.svelte.js';
+export { useKanban, type UseKanbanOptions, type UseKanbanReturn } from './hooks/useKanban.svelte.js';
 export {
   useScreenSize,
   setScreenSize,
@@ -89,7 +89,7 @@ export {
   type ScreenBreakpoint,
   type UseScreenSizeOptions,
   type UseScreenSizeReturn,
-} from './hooks/useScreenSize.svelte';
+} from './hooks/useScreenSize.svelte.js';
 export {
   useTableFilters,
   hasFilterContent,
@@ -100,10 +100,10 @@ export {
   getClauseSymbol,
   resetClauseSymbols,
   useClauseSymbols,
-} from './hooks/useTableFilters.svelte';
+} from './hooks/useTableFilters.svelte.js';
 
-export { normalizeTable } from './helpers/normalizeTable';
-export { visitUrl } from './helpers/visitUrl';
+export { normalizeTable } from './helpers/normalizeTable.js';
+export { visitUrl } from './helpers/visitUrl.js';
 
 export { default as TableConfigurationProvider } from './config/TableConfigurationProvider.svelte';
 export {
@@ -117,9 +117,9 @@ export {
   useTableConfiguration,
   useTableDarkMode,
   tableLabel,
-} from './config/tableConfig.svelte';
+} from './config/tableConfig.svelte.js';
 
-export type { TableApi, TableState as UseTableState } from './hooks/useTable.svelte';
+export type { TableApi, TableState as UseTableState } from './hooks/useTable.svelte.js';
 export type {
   CustomActionHandler,
   CustomActionContext,
@@ -127,14 +127,14 @@ export type {
   ActionSelectionMode,
   UseActionsApi,
   UseActionsOptions,
-} from './hooks/useActions.svelte';
+} from './hooks/useActions.svelte.js';
 export type {
   CustomFilterSlotProps,
   CustomFilterRenderer,
   FilterSlotsMap,
   CustomFilterComponentMap,
-} from './hooks/useTableContext.svelte';
-export type { VisitUrlOptions } from './helpers/visitUrl';
+} from './hooks/useTableContext.svelte.js';
+export type { VisitUrlOptions } from './helpers/visitUrl.js';
 export type {
   ResolvedTableConfiguration,
   TableClasses,
@@ -144,7 +144,7 @@ export type {
   TableIcon,
   TableIcons,
   TableLabels,
-} from './config/tableConfig.svelte';
+} from './config/tableConfig.svelte.js';
 
 export type {
   FilterScalarValue,
@@ -158,7 +158,7 @@ export type {
   TableFilterMeta,
   TableMetaQueryString,
   UseTableFiltersOptions,
-} from './hooks/useTableFilters.svelte';
+} from './hooks/useTableFilters.svelte.js';
 
 export type {
   ImageConfig,
@@ -202,4 +202,4 @@ export type {
   KanbanColumnPayload,
   KanbanPayload,
   KanbanPaginationMode,
-} from './types/table';
+} from './types/table.js';

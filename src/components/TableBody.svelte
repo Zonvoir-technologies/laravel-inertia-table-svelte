@@ -7,7 +7,7 @@
     TableDefinition,
     TableRow,
     TableRowKey,
-  } from '../types/table';
+  } from '../types/table.js';
   import type { CellClickPayload } from './TableCell.svelte';
 
   export type TableBodyProps<T extends TableRow = TableRow> = {
@@ -19,6 +19,7 @@
     rowNumberStart?: number;
     autoVisit?: boolean;
     hasCellClickListener?: boolean;
+    hasRowClickListener?: boolean;
     onRowClick?: (row: T, column: TableColumn | null, event: MouseEvent) => void;
     onCellClick?: (payload: CellClickPayload<T> & { name?: string }) => void;
     onCellUpdated?: (payload: CellUpdatedPayload<T>) => void;
@@ -46,7 +47,7 @@
   import EditableValue from './EditableValue.svelte';
   import TableCell from './TableCell.svelte';
   import TableRowComponent from './TableRow.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
   let {
     columns,
@@ -57,6 +58,7 @@
     rowNumberStart = 1,
     autoVisit = true,
     hasCellClickListener = false,
+    hasRowClickListener = false,
     onRowClick,
     onCellClick,
     onCellUpdated,
@@ -104,7 +106,7 @@
 
 <tbody class={tableConfig.classes.tbody}>
   {#each rows as row, rowIndex (renderKeyForRow(row, rowIndex))}
-    <TableRowComponent {row} onClick={emitRowClick}>
+    <TableRowComponent {row} clickable={Boolean(hasRowClickListener || row._url)} onClick={emitRowClick}>
       {#if renderRow}
         {@render renderRow({ row, rowIndex, columns, emitCellClick })}
       {:else}

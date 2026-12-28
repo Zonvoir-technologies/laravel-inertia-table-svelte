@@ -6,7 +6,7 @@
     KanbanCardPayload,
     KanbanColumnPayload,
     TableDefinition,
-  } from '../../types/table';
+  } from '../../types/table.js';
 
   export interface KanbanCardProps {
     card: KanbanCardPayload;
@@ -37,20 +37,20 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration } from '../../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
   import type {
     ImageConfig,
     TableCellValue,
     TableColumn,
     TableRow,
-  } from '../../types/table';
+  } from '../../types/table.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
   import CommonDropdown from '../Common/CommonDropdown.svelte';
   import TableActions from '../TableActions.svelte';
   import CellValue from '../CellValue.svelte';
   import EditableValue from '../EditableValue.svelte';
   import KanbanCardMovementMenu from './KanbanCardMovementMenu.svelte';
-  import { safeImageUrl } from '../../helpers/safeUrl';
+  import { safeImageUrl } from '../../helpers/safeUrl.js';
 
   const unsafeRowKeys = new Set([
     '__proto__',
@@ -118,6 +118,16 @@
   const tableConfig = $derived(useTableConfiguration());
   let failedAvatarUrl = $state<string | null>(null);
   let wasDragged = false;
+  let clearDraggedTimer: ReturnType<typeof setTimeout> | null = null;
+
+  $effect(() => {
+    return () => {
+      if (clearDraggedTimer) {
+        clearTimeout(clearDraggedTimer);
+        clearDraggedTimer = null;
+      }
+    };
+  });
 
   const safeAvatarUrl = $derived<string | null>(
     safeImageUrl(card.avatar == null ? null : String(card.avatar)),
@@ -232,6 +242,10 @@
       return;
     }
 
+    if (clearDraggedTimer) {
+      clearTimeout(clearDraggedTimer);
+      clearDraggedTimer = null;
+    }
     wasDragged = true;
 
     if (event.dataTransfer) {
@@ -250,6 +264,13 @@
   };
 
   const handleDragEnd = (event: DragEvent): void => {
+    if (clearDraggedTimer) {
+      clearTimeout(clearDraggedTimer);
+    }
+    clearDraggedTimer = setTimeout(() => {
+      clearDraggedTimer = null;
+      wasDragged = false;
+    }, 0);
     onDragEnd?.(event);
   };
 
@@ -329,7 +350,7 @@
     isDropTop ? tableConfig.classes.kanbanCardDropTop : '',
     isDropBottom ? tableConfig.classes.kanbanCardDropBottom : '',
     isInFlight ? 'opacity-60 pointer-events-none' : '',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zt-primary,#64748b)]',
   ]
     .filter(Boolean)
     .join(' ')}
@@ -513,7 +534,7 @@
           .filter(Boolean)
           .join(' ')}
       >
-        {card.description || 'Add description'}
+        {card.description || tableConfig.labels.addDescription}
       </p>
     </EditableValue>
   {:else if card.description}

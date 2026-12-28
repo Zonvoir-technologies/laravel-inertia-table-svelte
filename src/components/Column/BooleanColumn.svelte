@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableColumn, TableRow } from '../../types/table';
+  import type { TableColumn, TableRow } from '../../types/table.js';
 
   export type BooleanColumnProps = {
     column: TableColumn;
@@ -9,10 +9,10 @@
 
 <script lang="ts">
   import { twMerge } from 'tailwind-merge';
-  import { useRawValue } from '../../hooks/useCellValue';
-  import type { TableCellValue } from '../../types/table';
+  import { useRawValue } from '../../hooks/useCellValue.js';
+  import type { TableCellValue } from '../../types/table.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
-  import { useTableDarkMode } from '../../config/tableConfig.svelte';
+  import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   let { column, row }: BooleanColumnProps = $props();
 

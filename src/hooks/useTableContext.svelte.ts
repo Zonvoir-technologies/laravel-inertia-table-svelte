@@ -5,9 +5,9 @@ import {
   type CustomActionContext,
   type CustomActionHandler,
   type LoadingActionSetter,
-} from './useActions.svelte';
-import type { TableAction, TableDefinition, TableRow, TableRowKey } from '../types/table';
-import type { FilterComponentProps, FilterDefinition, FilterDraftState, FilterValue, TableFilterSource } from './useTableFilters.svelte';
+} from './useActions.svelte.js';
+import type { TableAction, TableDefinition, TableRow, TableRowKey } from '../types/table.js';
+import type { FilterComponentProps, FilterDefinition, FilterDraftState, FilterValue, TableFilterSource } from './useTableFilters.svelte.js';
 
 type TableContextValue = TableDefinition;
 
@@ -132,15 +132,22 @@ export const dispatchCustomAction = (options: DispatchCustomActionOptions): void
     options.keys,
     options.setLoadingAction,
     (action, keys, onFinish, context) => {
-      options.onCustomAction?.(action, keys, onFinish, context);
+      const childResult = options.onCustomAction?.(action, keys, onFinish, context);
 
       if (options.parentHandler) {
-        return options.parentHandler(action, keys, onFinish, context, options.hasChildListener);
+        const parentResult = options.parentHandler(action, keys, onFinish, context, options.hasChildListener);
+        return childResult && typeof childResult.then === 'function'
+          ? (parentResult && typeof parentResult.then === 'function'
+              ? Promise.all([childResult, parentResult]).then(() => undefined)
+              : childResult)
+          : parentResult;
       }
 
       if (!options.hasChildListener) {
         onFinish();
       }
+
+      return childResult;
     },
     options.onExecuted,
     options.context,

@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { TableCellValue, TableColumn, TableRow } from '../types/table';
+  import type { TableCellValue, TableColumn, TableRow } from '../types/table.js';
 
   export type CellClickPayload<T extends TableRow = TableRow> = {
     name?: string;
@@ -17,6 +17,7 @@
     value?: TableCellValue;
     stickyOffset?: number;
     stickySide?: 'left' | 'right';
+    ariaSort?: 'ascending' | 'descending' | 'none' | 'other';
     clickable?: boolean;
     autoVisit?: boolean;
     hasClickListener?: boolean;
@@ -34,10 +35,11 @@
 
 <script lang="ts">
   import { twMerge } from 'tailwind-merge';
-  import { visitUrl } from '../helpers/visitUrl';
-  import { safeNavigationUrl } from '../helpers/safeUrl';
-  import type { TableUrl, TableUrlValue } from '../types/table';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { visitUrl } from '../helpers/visitUrl.js';
+  import { safeNavigationUrl } from '../helpers/safeUrl.js';
+  import { usesBrowserNavigation } from '../hooks/useActions.svelte.js';
+  import type { TableUrl, TableUrlValue } from '../types/table.js';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
   const alignmentClasses: Record<string, string> = {
     center: 'text-center',
@@ -60,6 +62,7 @@
     value,
     stickyOffset,
     stickySide = 'left',
+    ariaSort,
     clickable = false,
     autoVisit = true,
     hasClickListener = false,
@@ -118,7 +121,7 @@
 
     const link: TableUrl | null = normalizedUrl;
 
-    if (!link?.url || link.target || !autoVisit || hasClickListener || event.defaultPrevented) {
+    if (!link?.url || link.target || !autoVisit || hasClickListener || event.defaultPrevented || usesBrowserNavigation(event, link)) {
       return;
     }
 
@@ -178,6 +181,7 @@
 <svelte:element
   this={as}
   role={as === 'th' ? 'columnheader' : 'cell'}
+  aria-sort={as === 'th' ? ariaSort : undefined}
   class={cellClasses}
   style:left={isSticky && stickySide === 'left' ? `${stickyOffset ?? 0}px` : undefined}
   style:right={isSticky && stickySide === 'right' ? `${stickyOffset ?? 0}px` : undefined}

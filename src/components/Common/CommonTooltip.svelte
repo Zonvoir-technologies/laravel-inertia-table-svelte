@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { portal } from '../../actions/portal';
+  import { portal } from '../../actions/portal.js';
   import {
     clamp,
     getTooltipCoordinates,
     tooltipArrowClasses,
     type TooltipCoordinates,
     type TooltipPlacement,
-  } from '../../helpers/tooltipPlacements';
+  } from '../../helpers/tooltipPlacements.js';
 
   export interface CommonTooltipProps {
     text?: string;

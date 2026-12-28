@@ -1,6 +1,6 @@
 <script module lang="ts">
-  import type { TableColumn, TableDefinition, TableMetaValue, TableResource } from '../types/table';
-  import type { TableApi } from '../hooks/useTable.svelte';
+  import type { TableColumn, TableDefinition, TableMetaValue, TableResource } from '../types/table.js';
+  import type { TableApi } from '../hooks/useTable.svelte.js';
 
   export type ToggleColumnsDropdownProps = {
     columns: TableColumn[];
@@ -19,8 +19,8 @@
   import CommonButton from './Common/CommonButton.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
-  import { useColumnPersistence } from '../hooks/useColumnPersistence.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
+  import { useColumnPersistence } from '../hooks/useColumnPersistence.svelte.js';
 
   let {
     columns,
@@ -134,7 +134,7 @@
     updatedAttrs.splice(Math.max(0, insertIndex), 0, moved);
 
     onReorder?.(updatedAttrs);
-    if (tableApi && typeof tableApi.reorderColumns === 'function') {
+    if (!onReorder && tableApi && typeof tableApi.reorderColumns === 'function') {
       tableApi.reorderColumns(updatedAttrs);
     }
 
@@ -161,7 +161,7 @@
 
     if (originalOrder.length > 0) {
       onReorder?.(originalOrder);
-      if (tableApi && typeof tableApi.reorderColumns === 'function') {
+      if (!onReorder && tableApi && typeof tableApi.reorderColumns === 'function') {
         tableApi.reorderColumns(originalOrder);
       }
     }

@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { TableAction, TableDefinition } from '../../types/table';
+  import type { TableAction, TableDefinition } from '../../types/table.js';
 
   export interface KanbanEmptyStateProps {
     title?: string | null;
@@ -13,7 +13,7 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration } from '../../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
   import TableActions from '../TableActions.svelte';
 

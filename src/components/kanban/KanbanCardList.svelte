@@ -9,7 +9,7 @@
     KanbanPaginationMode,
     TableDefinition,
     TableEmptyState,
-  } from '../../types/table';
+  } from '../../types/table.js';
 
   export type KanbanCardSlotProps = {
     card: KanbanCardPayload;
@@ -59,7 +59,7 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration } from '../../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
   import KanbanCard from './KanbanCard.svelte';
   import KanbanEmptyState from './KanbanEmptyState.svelte';
   import CommonIcon from '../Common/CommonIcon.svelte';
@@ -152,8 +152,11 @@
     return () => observer.disconnect();
   });
 
+  const isColumnDrag = (event: DragEvent): boolean =>
+    Boolean(event.dataTransfer?.types.includes('application/x-zonvoir-kanban-column'));
+
   const handleListDragOver = (event: DragEvent): void => {
-    if (!isValidDropTarget) {
+    if (isColumnDrag(event) || !isValidDropTarget) {
       return;
     }
     event.preventDefault();
@@ -197,13 +200,49 @@
     }
   };
 
+  const computeCardInsertIndex = (fromIndex: number, targetIndex: number, position: 'top' | 'bottom' | null): number => {
+    if (position === 'bottom' && fromIndex > targetIndex) return targetIndex + 1;
+    if (position === 'top' && fromIndex < targetIndex) return targetIndex - 1;
+    return targetIndex;
+  };
+
   const handleDrop = (event: DragEvent): void => {
+    // Allow column reorder drops to bubble up to KanbanColumn.
+    if (isColumnDrag(event)) {
+      return;
+    }
+
     event.preventDefault();
     event.stopPropagation();
     isDragOverList = false;
 
-    const cardId = event.dataTransfer?.getData('text/plain') || activeDragCardId;
-    if (!cardId) {
+    const resetDropState = (): void => {
+      dropTargetCardId = null;
+      dropPosition = null;
+    };
+
+    if (!isValidDropTarget) {
+      resetDropState();
+      return;
+    }
+
+    const transferredCardId = event.dataTransfer?.getData('text/plain');
+    const cardId = transferredCardId !== undefined && transferredCardId !== ''
+      ? transferredCardId
+      : activeDragCardId;
+
+    if (cardId === null || cardId === undefined || cardId === '') {
+      resetDropState();
+      return;
+    }
+
+    if (activeDragCardId !== null && String(activeDragCardId) !== String(cardId)) {
+      resetDropState();
+      return;
+    }
+
+    if (inFlightCardIds.has(String(cardId))) {
+      resetDropState();
       return;
     }
 
@@ -221,20 +260,13 @@
     const isSameColumn = sourceColumn === column.key;
 
     if (isSameColumn) {
-      if (canReorder && dropTargetCardId && String(dropTargetCardId) !== String(cardId)) {
+      if (canReorder && dropTargetCardId !== null && String(dropTargetCardId) !== String(cardId)) {
         const currentIds = cards.map((c) => c.id);
         const fromIndex = currentIds.findIndex((id) => String(id) === String(cardId));
-        let toIndex = currentIds.findIndex((id) => String(id) === String(dropTargetCardId));
+        const targetIndex = currentIds.findIndex((id) => String(id) === String(dropTargetCardId));
 
-        if (fromIndex !== -1 && toIndex !== -1) {
-          if (dropPosition === 'bottom' && fromIndex < toIndex) {
-            // toIndex stays
-          } else if (dropPosition === 'bottom' && fromIndex > toIndex) {
-            toIndex += 1;
-          } else if (dropPosition === 'top' && fromIndex < toIndex) {
-            toIndex -= 1;
-          }
-
+        if (fromIndex !== -1 && targetIndex !== -1) {
+          const toIndex = computeCardInsertIndex(fromIndex, targetIndex, dropPosition);
           const newOrder = [...currentIds];
           const [removed] = newOrder.splice(fromIndex, 1);
           newOrder.splice(toIndex, 0, removed);
@@ -244,7 +276,7 @@
       }
     } else {
       let targetIndex: number | undefined;
-      if (dropTargetCardId) {
+      if (dropTargetCardId !== null) {
         const idx = cards.findIndex((c) => String(c.id) === String(dropTargetCardId));
         if (idx !== -1) {
           targetIndex = dropPosition === 'bottom' ? idx + 1 : idx;
@@ -254,8 +286,7 @@
       onCardMove?.(cardId, column.key, targetIndex);
     }
 
-    dropTargetCardId = null;
-    dropPosition = null;
+    resetDropState();
   };
 
   const handleMoveCardUp = (cardIndex: number): void => {

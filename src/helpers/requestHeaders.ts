@@ -16,19 +16,18 @@ export const xsrfToken = (): string | null => {
   return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || null;
 };
 
-export const jsonRequestHeaders = (): Record<string, string> => {
+export const xsrfHeaders = (): Record<string, string> => {
   const token = xsrfToken();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-    'X-Requested-With': 'XMLHttpRequest',
-  };
+  if (!token) return {};
 
-  if (token) {
-    const hasXsrfCookie = typeof document !== 'undefined'
-      && document.cookie.split('; ').some((item) => item.startsWith('XSRF-TOKEN='));
-    headers[hasXsrfCookie ? 'X-XSRF-TOKEN' : 'X-CSRF-TOKEN'] = token;
-  }
-
-  return headers;
+  const hasXsrfCookie = typeof document !== 'undefined'
+    && document.cookie.split('; ').some((item) => item.startsWith('XSRF-TOKEN='));
+  return { [hasXsrfCookie ? 'X-XSRF-TOKEN' : 'X-CSRF-TOKEN']: token };
 };
+
+export const jsonRequestHeaders = (): Record<string, string> => ({
+  'Content-Type': 'application/json',
+  Accept: 'application/json',
+  'X-Requested-With': 'XMLHttpRequest',
+  ...xsrfHeaders(),
+});

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { provideTableConfiguration, type TableConfiguration } from './tableConfig.svelte';
+  import { provideTableConfiguration, type TableConfiguration } from './tableConfig.svelte.js';
 
   let {
     config,

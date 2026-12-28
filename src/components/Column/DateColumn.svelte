@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableColumn, TableRow } from '../../types/table';
+  import type { TableColumn, TableRow } from '../../types/table.js';
 
   export type DateColumnProps = {
     column: TableColumn;
@@ -8,8 +8,8 @@
 </script>
 
 <script lang="ts">
-  import { useRawValue } from '../../hooks/useCellValue';
-  import { formatDateValue } from '../../helpers/formatDateValue';
+  import { useRawValue } from '../../hooks/useCellValue.js';
+  import { formatDateValue } from '../../helpers/formatDateValue.js';
 
   let { column, row }: DateColumnProps = $props();
 

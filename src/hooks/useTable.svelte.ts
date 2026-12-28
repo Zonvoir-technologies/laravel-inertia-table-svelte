@@ -1,5 +1,6 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { normalizeTable } from '../helpers/normalizeTable';
+import { normalizeTable } from '../helpers/normalizeTable.js';
+import { isTableDefinition } from '../helpers/isTableDefinition.js';
 import type {
   TableColumn,
   TableDefinition,
@@ -7,7 +8,7 @@ import type {
   TableResource,
   TableRow,
   TableSorting,
-} from '../types/table';
+} from '../types/table.js';
 
 export type TableState<T extends TableRow = TableRow> = {
   rows: T[];
@@ -42,17 +43,6 @@ export type TableApi<T extends TableRow = TableRow> = {
   reorderColumns: (order: string[]) => void;
 };
 
-function isTableDefinition<T extends TableRow>(
-  table: TableResource<T> | TableDefinition<T>,
-): table is TableDefinition<T> {
-  return (
-    Array.isArray((table as TableDefinition<T>).rows) &&
-    Array.isArray((table as TableDefinition<T>).columns) &&
-    typeof (table as TableDefinition<T>).pagination === 'object' &&
-    typeof (table as TableDefinition<T>).sorting === 'object'
-  );
-}
-
 type DeepEqualValue = object | string | number | boolean | bigint | symbol | null | undefined;
 type DeepEqualRecord = Record<string, DeepEqualValue>;
 
@@ -78,9 +68,30 @@ function deepEqual(a: DeepEqualValue, b: DeepEqualValue): boolean {
   return true;
 }
 
+function applyColumnOrder(columns: TableColumn[], order: string[] | null): TableColumn[] {
+  if (!order || order.length === 0) return columns;
+  const columnMap = new SvelteMap(columns.map((c: TableColumn): [string, TableColumn] => [c.attribute, c]));
+  const reordered: TableColumn[] = [];
+
+  for (const attr of order) {
+    const col = columnMap.get(attr);
+    if (col) {
+      reordered.push(col);
+      columnMap.delete(attr);
+    }
+  }
+
+  for (const col of columnMap.values()) {
+    reordered.push(col);
+  }
+
+  return reordered;
+}
+
 function buildStateFromTable<T extends TableRow>(
   nextTable: TableResource<T> | TableDefinition<T>,
   columnVisibilityOverrides: Record<string, boolean>,
+  columnOrderOverride: string[] | null,
   isLoading: boolean,
 ): TableState<T> {
   const tableDefinition: TableDefinition<T> = isTableDefinition(nextTable)
@@ -101,19 +112,22 @@ function buildStateFromTable<T extends TableRow>(
     ? tableDefinition.state.sticky
     : null;
 
-  const columns = nextColumns.map((column: TableColumn): TableColumn => ({
-    ...column,
-    sticky: stickyColumns
-      ? stickyColumns.includes(column.attribute)
-      : Boolean(column.sticky ?? column.meta.defaultToSticky),
-    stickable: column.stickable ?? true,
-    visible:
-      typeof columnVisibilityOverrides[column.attribute] === 'boolean'
-        ? columnVisibilityOverrides[column.attribute]
-        : typeof tableVisibility[column.attribute] === 'boolean'
-          ? tableVisibility[column.attribute]
-          : column.visible,
-  }));
+  const columns = applyColumnOrder(
+    nextColumns.map((column: TableColumn): TableColumn => ({
+      ...column,
+      sticky: stickyColumns
+        ? stickyColumns.includes(column.attribute)
+        : Boolean(column.sticky ?? column.meta.defaultToSticky),
+      stickable: column.stickable ?? true,
+      visible:
+        typeof columnVisibilityOverrides[column.attribute] === 'boolean'
+          ? columnVisibilityOverrides[column.attribute]
+          : typeof tableVisibility[column.attribute] === 'boolean'
+            ? tableVisibility[column.attribute]
+            : column.visible,
+    })),
+    columnOrderOverride,
+  );
 
   const columnVisibility = Object.fromEntries(
     columns.map((column: TableColumn): [string, boolean] => [column.attribute, column.visible]),
@@ -147,22 +161,19 @@ export function useTable<T extends TableRow = TableRow>(
     typeof table === 'function' ? table() : table;
 
   const columnVisibilityOverrides: Record<string, boolean> = {};
+  let columnOrderOverride: string[] | null = null;
   let loadingValue = false;
   let prevTable = getTable();
 
-  let state = $state<TableState<T>>(buildStateFromTable(prevTable, {}, false));
+  let state = $state.raw<TableState<T>>(buildStateFromTable(prevTable, {}, null, false));
 
-  try {
-    $effect(() => {
-      const nextTable = getTable();
-      if (!deepEqual(prevTable, nextTable)) {
-        prevTable = nextTable;
-        state = buildStateFromTable(nextTable, columnVisibilityOverrides, loadingValue);
-      }
-    });
-  } catch {
-    // Allow calling useTable outside a component effect root in unit tests.
-  }
+  $effect(() => {
+    const nextTable = getTable();
+    if (prevTable !== nextTable && !deepEqual(prevTable, nextTable)) {
+      prevTable = nextTable;
+      state = buildStateFromTable(nextTable, columnVisibilityOverrides, columnOrderOverride, loadingValue);
+    }
+  });
 
   const setLoading = (isLoading: boolean): void => {
     loadingValue = isLoading;
@@ -271,24 +282,10 @@ export function useTable<T extends TableRow = TableRow>(
   };
 
   const reorderColumns = (order: string[]): void => {
-    const columnMap = new SvelteMap(state.columns.map((c: TableColumn): [string, TableColumn] => [c.attribute, c]));
-    const reordered: TableColumn[] = [];
-
-    for (const attr of order) {
-      const col = columnMap.get(attr);
-      if (col) {
-        reordered.push(col);
-        columnMap.delete(attr);
-      }
-    }
-
-    for (const col of columnMap.values()) {
-      reordered.push(col);
-    }
-
+    columnOrderOverride = [...order];
     state = {
       ...state,
-      columns: reordered,
+      columns: applyColumnOrder(state.columns, order),
     };
   };
 

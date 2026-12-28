@@ -6,7 +6,7 @@
     FilterDraftState,
     FilterScalarValue,
     FilterValue,
-  } from '../../hooks/useTableFilters.svelte';
+  } from '../../hooks/useTableFilters.svelte.js';
 
   export type FilterWrapperRenderProps = {
     isNull: boolean;
@@ -27,6 +27,7 @@
     definition: FilterDefinition;
     value?: FilterDraftState;
     compact?: boolean;
+    hideComparator?: boolean;
     onChange?: (value: FilterDraftState | null) => void;
     onEnter?: () => void;
     children?: Snippet<[FilterWrapperRenderProps]>;
@@ -35,16 +36,20 @@
 
 <script lang="ts">
   import CommonSelect from '../Common/CommonSelect.svelte';
-  import { useFilterField } from './useFilterField.svelte';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
+  import { useFilterField } from './useFilterField.svelte.js';
 
   let {
     definition,
     value,
     compact = false,
+    hideComparator = false,
     onChange,
     onEnter,
     children,
   }: FilterWrapperProps = $props();
+
+  const tableConfig = $derived(useTableConfiguration());
 
   const field = useFilterField(() => ({
     definition,
@@ -86,21 +91,23 @@
           class={field.clearButtonClass}
           onclick={() => onChange?.(null)}
         >
-          Clear
+          {tableConfig.labels.clear}
         </button>
       {/if}
     </div>
   {/if}
 
   <div class="flex flex-col gap-2">
-    <CommonSelect
-      followTableTheme
-      value={field.comparator}
-      options={definition.comparators}
-      ariaLabel="Filter comparator"
-      {compact}
-      onChange={field.changeComparator}
-    />
+    {#if !hideComparator}
+      <CommonSelect
+        followTableTheme
+        value={field.comparator}
+        options={definition.comparators}
+        ariaLabel="Filter comparator"
+        {compact}
+        onChange={field.changeComparator}
+      />
+    {/if}
 
     {#if field.nullable}
       <label class={field.nullableLabelClass}>
@@ -110,7 +117,7 @@
           aria-label={`${definition.label} is null`}
           onchange={(e) => field.update((e.currentTarget as HTMLInputElement).checked ? null : '')}
         />
-        Null value
+        {tableConfig.labels.nullValue}
       </label>
     {/if}
 

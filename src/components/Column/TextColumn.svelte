@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableColumn, TableRow } from '../../types/table';
+  import type { TableColumn, TableRow } from '../../types/table.js';
 
   export type TextColumnProps = {
     column: TableColumn;
@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { useDisplayValue } from '../../hooks/useCellValue';
+  import { useDisplayValue } from '../../hooks/useCellValue.js';
 
   let { column, row }: TextColumnProps = $props();
 

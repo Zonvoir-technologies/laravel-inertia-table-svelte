@@ -1,4 +1,6 @@
-import type { TableColumn, TableDefinition, TableResource } from '../types/table';
+import { jsonRequestHeaders } from '../helpers/requestHeaders.js';
+import { sameOriginUrl } from '../helpers/safeUrl.js';
+import type { TableColumn, TableDefinition, TableResource } from '../types/table.js';
 
 export interface UseColumnPersistenceOptions {
   table?: TableDefinition | TableResource;
@@ -6,6 +8,7 @@ export interface UseColumnPersistenceOptions {
   endpoint?: string;
   resetEndpoint?: string;
   debounceMs?: number;
+  onError?: (message: string) => void;
 }
 
 export interface UseColumnPersistenceReturn {
@@ -13,32 +16,6 @@ export interface UseColumnPersistenceReturn {
   persistColumnOrder: (columns: Array<string | TableColumn>) => Promise<boolean>;
   resetColumnOrder: () => Promise<boolean>;
 }
-
-const xsrfToken = (): string | null => {
-  if (typeof document === 'undefined') {
-    return null;
-  }
-
-  const cookie: string | undefined = document.cookie
-    .split('; ')
-    .find((value: string): boolean => value.startsWith('XSRF-TOKEN='));
-
-  if (!cookie) {
-    return null;
-  }
-
-  try {
-    return decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
-  } catch {
-    return null;
-  }
-};
-
-const xsrfHeaders = (): Record<string, string> => {
-  const token: string | null = xsrfToken();
-
-  return token ? { 'X-XSRF-TOKEN': token } : {};
-};
 
 export function useColumnPersistence(
   options: UseColumnPersistenceOptions | (() => UseColumnPersistenceOptions) = {},
@@ -48,19 +25,25 @@ export function useColumnPersistence(
 
   let isSaving = $state(false);
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingResolve: ((saved: boolean) => void) | null = null;
 
-  try {
-    $effect(() => {
-      return () => {
-        if (debounceTimer) {
-          clearTimeout(debounceTimer);
-          debounceTimer = null;
-        }
-      };
-    });
-  } catch {
-    // Allow calling outside component effect root in unit tests.
-  }
+  const cancelPending = (): void => {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
+    if (pendingResolve) {
+      const resolve = pendingResolve;
+      pendingResolve = null;
+      resolve(false);
+    }
+  };
+
+  $effect(() => {
+    return () => {
+      cancelPending();
+    };
+  });
 
   const resolveTableName = (): string => {
     const current = getOptions();
@@ -104,6 +87,10 @@ export function useColumnPersistence(
     return '/zonvoir-table/preferences';
   };
 
+  const reportError = (message: string): void => {
+    getOptions().onError?.(message);
+  };
+
   const persistColumnOrder = (columns: Array<string | TableColumn>): Promise<boolean> => {
     const tableName = resolveTableName();
     if (!tableName) {
@@ -116,36 +103,41 @@ export function useColumnPersistence(
       )
       .filter(Boolean);
 
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-    }
+    cancelPending();
 
     const debounceMs = getOptions().debounceMs ?? 300;
 
     return new Promise<boolean>((resolve) => {
+      pendingResolve = resolve;
       debounceTimer = setTimeout(async () => {
+        debounceTimer = null;
+        pendingResolve = null;
+        const endpoint = sameOriginUrl(resolveEndpoint(false));
+        if (!endpoint) {
+          reportError('Column preference endpoint must use the same origin.');
+          resolve(false);
+          return;
+        }
+
         isSaving = true;
         try {
-          const endpoint = resolveEndpoint(false);
-          const headers: Record<string, string> = {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            ...xsrfHeaders(),
-          };
-
           const response = await fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',
-            headers,
+            headers: jsonRequestHeaders(),
             body: JSON.stringify({
               table: tableName,
               columns: columnKeys,
             }),
           });
 
+          if (!response.ok) {
+            reportError(`Failed to save column order (status ${response.status}).`);
+          }
+
           resolve(response.ok);
-        } catch {
+        } catch (error) {
+          reportError(error instanceof Error ? error.message : 'Failed to save column order.');
           resolve(false);
         } finally {
           isSaving = false;
@@ -160,32 +152,32 @@ export function useColumnPersistence(
       return false;
     }
 
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
+    cancelPending();
+
+    const endpoint = sameOriginUrl(resolveEndpoint(true));
+    if (!endpoint) {
+      reportError('Column preference endpoint must use the same origin.');
+      return false;
     }
 
     isSaving = true;
     try {
-      const endpoint = resolveEndpoint(true);
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        ...xsrfHeaders(),
-      };
-
       const response = await fetch(endpoint, {
         method: 'DELETE',
         credentials: 'same-origin',
-        headers,
+        headers: jsonRequestHeaders(),
         body: JSON.stringify({
           table: tableName,
         }),
       });
 
+      if (!response.ok) {
+        reportError(`Failed to reset column order (status ${response.status}).`);
+      }
+
       return response.ok;
-    } catch {
+    } catch (error) {
+      reportError(error instanceof Error ? error.message : 'Failed to reset column order.');
       return false;
     } finally {
       isSaving = false;

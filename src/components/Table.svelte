@@ -21,19 +21,19 @@
     TableRowKey,
     TableSorting,
     TableState,
-  } from '../types/table';
-  import type { TableApi, TableState as UseTableState } from '../hooks/useTable.svelte';
+  } from '../types/table.js';
+  import type { TableApi, TableState as UseTableState } from '../hooks/useTable.svelte.js';
   import type {
     CustomActionHandler,
     UseActionsApi,
-  } from '../hooks/useActions.svelte';
+  } from '../hooks/useActions.svelte.js';
   import type {
     CustomFilterComponentMap,
     CustomFilterRenderer,
-  } from '../hooks/useTableContext.svelte';
-  import type { ScreenBreakpoint } from '../hooks/useScreenSize.svelte';
-  import type { ActiveFilterState } from '../hooks/useTableFilters.svelte';
-  import type { TableConfiguration } from '../config/tableConfig.svelte';
+  } from '../hooks/useTableContext.svelte.js';
+  import type { ScreenBreakpoint } from '../hooks/useScreenSize.svelte.js';
+  import type { ActiveFilterState } from '../hooks/useTableFilters.svelte.js';
+  import type { TableConfiguration } from '../config/tableConfig.svelte.js';
   import type { CellClickPayload } from './TableCell.svelte';
   import type { KanbanCardSlotProps } from './kanban/KanbanCardList.svelte';
 
@@ -302,31 +302,33 @@
 
 <script lang="ts" generics="T extends TableRow = TableRow">
   import { untrack } from 'svelte';
-  import { SvelteSet } from 'svelte/reactivity';
   import { twMerge } from 'tailwind-merge';
-  import { useTable } from '../hooks/useTable.svelte';
-  import { useActions, type CustomActionContext } from '../hooks/useActions.svelte';
+  import { useTable } from '../hooks/useTable.svelte.js';
+  import { useActions, type CustomActionContext } from '../hooks/useActions.svelte.js';
+  import { useTableQuery, currentLocationUrl, type QueryValue } from '../hooks/useTableQuery.svelte.js';
+  import { useRowSelection } from '../hooks/useRowSelection.svelte.js';
+  import { useStickyColumns } from '../hooks/useStickyColumns.svelte.js';
   import {
     provideCustomActionHandler,
     provideCustomFilterComponents,
     provideFilterSlots,
     provideTableContext,
     type FilterSlotsMap,
-  } from '../hooks/useTableContext.svelte';
-  import { normalizeTable } from '../helpers/normalizeTable';
-  import { visitUrl } from '../helpers/visitUrl';
-  import { safeNavigationUrl } from '../helpers/safeUrl';
-  import { useScreenSize } from '../hooks/useScreenSize.svelte';
+  } from '../hooks/useTableContext.svelte.js';
+  import { normalizeTable } from '../helpers/normalizeTable.js';
+  import { isTableDefinition } from '../helpers/isTableDefinition.js';
+  import { visitUrl } from '../helpers/visitUrl.js';
+  import { openExternalUrl, safeNavigationUrl } from '../helpers/safeUrl.js';
+  import { useScreenSize } from '../hooks/useScreenSize.svelte.js';
   import type {
     TableErrorState as TableErrorStateConfig,
-    TableMetaValue,
     TableUrl,
     TableUrlValue,
-  } from '../types/table';
+  } from '../types/table.js';
   import {
     provideTableConfiguration,
     useTableDarkMode,
-  } from '../config/tableConfig.svelte';
+  } from '../config/tableConfig.svelte.js';
   import EmptyState from './EmptyState.svelte';
   import LoadingState from './LoadingState.svelte';
   import TableErrorState from './TableErrorState.svelte';
@@ -348,30 +350,6 @@
   import KanbanViewSwitcher from './kanban/KanbanViewSwitcher.svelte';
   import KanbanBoard from './kanban/KanbanBoard.svelte';
 
-  type QueryStateKey = 'columns' | 'cursor' | 'direction' | 'page' | 'perPage' | 'search' | 'sort' | 'sticky' | 'view';
-  type QueryValue = string | number | string[] | null;
-
-  const isTableDefinition = <R extends TableRow>(
-    val: TableResource<R> | TableDefinition<R> | null | undefined,
-  ): val is TableDefinition<R> =>
-    Boolean(val) &&
-    Array.isArray((val as TableDefinition<R>).rows) &&
-    Array.isArray((val as TableDefinition<R>).columns) &&
-    typeof (val as TableDefinition<R>).pagination === 'object' &&
-    typeof (val as TableDefinition<R>).sorting === 'object';
-
-  const isStickyColumn = (column: TableColumn): boolean =>
-    Boolean(column.sticky ?? column.meta?.defaultToSticky);
-
-  const columnSelector = (attribute: string): string => {
-    const escapedAttribute: string =
-      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-        ? CSS.escape(attribute)
-        : attribute.replace(/"/g, '\\"');
-
-    return `th[data-column="${escapedAttribute}"]`;
-  };
-
   const normalizeUrl = (value: TableUrlValue | undefined): TableUrl | null => {
     if (!value) {
       return null;
@@ -381,9 +359,6 @@
     const url = safeNavigationUrl(normalized.url);
     return url ? { ...normalized, url } : null;
   };
-
-  const currentUrl = (): string =>
-    typeof window === 'undefined' ? '/' : `${window.location.pathname}${window.location.search}`;
 
   const columnAttribute = (column: TableColumn | string): string =>
     typeof column === 'string' ? column : column.attribute || column.key || column.name || '';
@@ -473,28 +448,23 @@
     onFinish: () => void,
     context?: CustomActionContext,
     hasChildListener = false,
-  ): void => {
-    onCustomAction?.(action, keys, onFinish, context);
+  ): void | PromiseLike<void> => {
+    const result = onCustomAction?.(action, keys, onFinish, context);
     if (!hasChildListener && !onCustomAction) {
       onFinish();
     }
+    return result;
   };
 
   export const tableApi = useTable<T>(() => tableDefinition);
   let tableElement = $state<HTMLTableElement | null>(null);
-  let stickyOffsets = $state<Record<string, number>>({});
-  let stickySides = $state<Record<string, 'left' | 'right'>>({});
-  let selectedRowSet = $state<Set<TableRowKey>>(new Set<TableRowKey>());
-  let selectionMode = $state<SelectionMode>('page');
   let isFiltersOpen = $state(false);
 
-  const clearSelection = (): void => {
-    selectedRowSet = new Set<TableRowKey>();
-    selectionMode = 'page';
-  };
-
-  const localSearch = $derived(tableApi.search);
+  // Preserve in-progress search text so late responses cannot overwrite newer user input.
+  let searchDraft = $state<string | null>(null);
+  let latestSearchVisit = 0;
   let searchTimeoutId: ReturnType<typeof setTimeout> | undefined;
+  const localSearch = $derived(searchDraft ?? tableApi.search);
 
   const screenSize = useScreenSize(() => ({
     largeScreenBreakpoint: filterBreakpoint ?? 'lg',
@@ -560,22 +530,26 @@
   const rowSelectionKey = $derived(tableDefinition.rowSelectionKey);
   const selectable = $derived(selectableProp && tableDefinition.selectable);
   const persistRowSelectionAcrossPages = $derived(tableDefinition.persistRowSelectionAcrossPages);
+  const filtersSnapshotKey = $derived(JSON.stringify(tableDefinition.state?.filters ?? null));
 
-  const rowKey = (row: T): TableRowKey | null => {
-    if (!rowSelectionKey) {
-      return null;
-    }
+  const selection = useRowSelection<T>(() => ({
+    rows,
+    rowSelectionKey,
+    selectable,
+    persistRowSelectionAcrossPages,
+    search: tableApi.search,
+    filtersKey: filtersSnapshotKey,
+  }));
 
-    const value = row[rowSelectionKey];
-    return typeof value === 'string' || typeof value === 'number' ? value : null;
-  };
-
-  const selectableRows = $derived(
-    rows.filter((row: T): boolean => row._selectable !== false && rowKey(row) !== null),
-  );
-
-  const hasSelectableRows = $derived(selectable && selectableRows.length > 0);
-  const selectedRowKeys: TableRowKey[] = $derived(Array.from(selectedRowSet));
+  const selectedRowSet = $derived(selection.selectedRowSet);
+  const selectionMode = $derived(selection.selectionMode);
+  const hasSelectableRows = $derived(selection.hasSelectableRows);
+  const selectedRowKeys = $derived(selection.selectedRowKeys);
+  const allVisibleRowsSelected = $derived(selection.allVisibleRowsSelected);
+  const rowKey = selection.rowKey;
+  const clearSelection = selection.clearSelection;
+  const toggleRowSelection = selection.toggleRowSelection;
+  const toggleAllVisibleRows = selection.toggleAllVisibleRows;
 
   const bulkActions = $derived(
     tableDefinition.actions.filter((action: TableAction): boolean => Boolean(action.bulk) && !action.hidden),
@@ -612,115 +586,19 @@
 
   const hasMultipleViews = $derived(availableViews.length > 1);
 
-  const allVisibleRowsSelected = $derived(
-    hasSelectableRows &&
-      selectableRows.every((row: T): boolean => {
-        const key: TableRowKey | null = rowKey(row);
-        return key !== null && selectedRowSet.has(key);
-      }),
-  );
-
-  const stickySideFor = (column: TableColumn): 'left' | 'right' => {
-    const index: number = visibleColumns.findIndex(
-      (visibleColumn: TableColumn): boolean => visibleColumn.attribute === column.attribute,
-    );
-    return index >= visibleColumns.length / 2 ? 'right' : 'left';
-  };
-
   const isColumnSticky = (column: TableColumn): boolean => tableApi.isColumnSticky(column.attribute);
 
-  const measureStickyOffsets = async (): Promise<void> => {
-    const tableEl = tableElement;
-
-    if (!tableEl) {
-      stickyOffsets = {};
-      stickySides = {};
-      return;
-    }
-
-    const offsets: Record<string, number> = {};
-    const sides: Record<string, 'left' | 'right'> = {};
-    let leftOffset = 0;
-    let rightOffset = 0;
-
-    for (const column of visibleColumns) {
-      if (!isStickyColumn(column) || stickySideFor(column) !== 'left') {
-        continue;
-      }
-
-      offsets[column.attribute] = leftOffset;
-      sides[column.attribute] = 'left';
-
-      const headerCell = tableEl.querySelector<HTMLElement>(columnSelector(column.attribute));
-      leftOffset += headerCell?.offsetWidth ?? 0;
-    }
-
-    for (const column of [...visibleColumns].reverse()) {
-      if (!isStickyColumn(column) || stickySideFor(column) !== 'right') {
-        continue;
-      }
-
-      offsets[column.attribute] = rightOffset;
-      sides[column.attribute] = 'right';
-
-      const headerCell = tableEl.querySelector<HTMLElement>(columnSelector(column.attribute));
-      rightOffset += headerCell?.offsetWidth ?? 0;
-    }
-
-    stickyOffsets = offsets;
-    stickySides = sides;
-  };
+  const sticky = useStickyColumns(() => ({
+    tableElement,
+    visibleColumns,
+    isColumnSticky: tableApi.isColumnSticky,
+  }));
+  const stickyOffsets = $derived(sticky.stickyOffsets);
+  const stickySides = $derived(sticky.stickySides);
+  const measureStickyOffsets = sticky.measureStickyOffsets;
 
   $effect(() => {
     tableApi.setLoading(loading);
-  });
-
-  const stickySignature = $derived(
-    visibleColumns
-      .map((column: TableColumn): string => `${column.attribute}:${isStickyColumn(column) ? 'sticky' : 'static'}`)
-      .join('|'),
-  );
-
-  $effect(() => {
-    void stickySignature;
-    void tableElement;
-    void measureStickyOffsets();
-  });
-
-  const rowsSignature = $derived(rows.map((row: T): TableRowKey | null => rowKey(row)).join('\u001f'));
-  let prevRowsSignature = untrack(() => rowsSignature);
-  let lastSearchSnapshot = untrack(() => tableApi.search);
-
-  $effect(() => {
-    const sig = rowsSignature;
-    const currentSearch = tableApi.search;
-    if (prevRowsSignature === sig) {
-      return;
-    }
-    prevRowsSignature = sig;
-
-    if (!persistRowSelectionAcrossPages || currentSearch !== lastSearchSnapshot) {
-      clearSelection();
-    }
-    lastSearchSnapshot = currentSearch;
-  });
-
-  $effect(() => {
-    const tableEl = tableElement;
-    void measureStickyOffsets();
-
-    if (typeof ResizeObserver === 'undefined' || !tableEl) {
-      return;
-    }
-
-    const observer = new ResizeObserver((): void => {
-      void measureStickyOffsets();
-    });
-    observer.observe(tableEl);
-
-    return () => {
-      observer.disconnect();
-    };
   });
 
   $effect(() => {
@@ -742,6 +620,7 @@
     }
 
     if (link.target) {
+      openExternalUrl(link.url, link.target);
       return;
     }
 
@@ -773,87 +652,11 @@
     onRetry?.();
 
     if (autoVisit) {
-      visitUrl(currentUrl());
+      visitUrl(currentLocationUrl());
     }
   };
 
-  const queryKey = (key: QueryStateKey): string => {
-    if (key === 'view') {
-      const kanbanViewKey = tableDefinition.kanban?.queryString?.view;
-      if (typeof kanbanViewKey === 'string' && kanbanViewKey !== '') {
-        return kanbanViewKey;
-      }
-    }
-
-    const queryString: TableMetaValue = tableDefinition.meta.queryString;
-
-    if (queryString && typeof queryString === 'object' && !Array.isArray(queryString)) {
-      const configuredKey = queryString[key];
-
-      if (typeof configuredKey === 'string') {
-        return configuredKey;
-      }
-    }
-
-    return tableDefinition.name ? `${tableDefinition.name}[${key}]` : key;
-  };
-
-  const queryKeyAliases = (key: QueryStateKey): string[] => {
-    const keys: string[] = [queryKey(key), key];
-
-    if (tableDefinition.name) {
-      keys.push(`${tableDefinition.name}[${key}]`);
-    }
-
-    if (key === 'view' && tableDefinition.kanban?.queryString?.view) {
-      keys.push(tableDefinition.kanban.queryString.view);
-    }
-
-    return [...new Set(keys)];
-  };
-
-  const visitWithQuery = (updates: Record<string, QueryValue>): void => {
-    const url: URL = new URL(
-      currentUrl(),
-      typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
-    );
-
-    Object.entries(updates).forEach(([key, value]: [string, QueryValue]): void => {
-      const stateKey: QueryStateKey = key as QueryStateKey;
-      const normalizedKey: string = queryKey(stateKey);
-
-      queryKeyAliases(stateKey).forEach((alias: string): void => {
-        url.searchParams.delete(alias);
-
-        [...url.searchParams.keys()]
-          .filter((currentKey: string): boolean => currentKey.startsWith(`${alias}[`))
-          .forEach((currentKey: string): void => url.searchParams.delete(currentKey));
-      });
-
-      if (value === null || value === '') {
-        return;
-      }
-
-      if (Array.isArray(value) && value.length === 0) {
-        if (stateKey === 'sticky') {
-          url.searchParams.set(normalizedKey, '');
-        }
-
-        return;
-      }
-
-      if (Array.isArray(value)) {
-        value.forEach((item: string, index: number): void =>
-          url.searchParams.append(`${normalizedKey}[${index}]`, item),
-        );
-        return;
-      }
-
-      url.searchParams.set(normalizedKey, String(value));
-    });
-
-    visitUrl(`${url.pathname}${url.search}`);
-  };
+  const { visitWithQuery, currentQueryValue } = useTableQuery(() => tableDefinition);
 
   export const switchView = (view: string): void => {
     activeView = view;
@@ -864,22 +667,39 @@
     }
   };
 
-  const updateSearch = (value: string): void => {
-    clearSelection();
-    tableApi.setSearch(value);
-    onSearchChange?.(value);
-
-    if (!autoVisit) {
-      return;
-    }
-
+  const scheduleSearchVisit = (value: string): void => {
     if (searchTimeoutId) {
       clearTimeout(searchTimeoutId);
     }
 
+    const visitId = ++latestSearchVisit;
     searchTimeoutId = setTimeout((): void => {
-      visitWithQuery({ search: value, page: null, cursor: null });
+      searchTimeoutId = undefined;
+      visitWithQuery(
+        { search: value, page: null, cursor: null },
+        {
+          onFinish: () => {
+            if (visitId === latestSearchVisit && !searchTimeoutId) {
+              searchDraft = null;
+            }
+          },
+        },
+      );
     }, searchDebounce);
+  };
+
+  const updateSearch = (value: string): void => {
+    clearSelection();
+    searchDraft = value;
+    tableApi.setSearch(value);
+    onSearchChange?.(value);
+
+    if (!autoVisit) {
+      searchDraft = null;
+      return;
+    }
+
+    scheduleSearchVisit(value);
   };
 
   const updatePerPage = (value: number): void => {
@@ -908,24 +728,6 @@
       page: null,
       cursor: null,
     });
-  };
-
-  const currentQueryValue = (key: QueryStateKey): string | null => {
-    if (typeof window === 'undefined') {
-      return null;
-    }
-
-    const url: URL = new URL(currentUrl(), window.location.origin);
-
-    for (const alias of queryKeyAliases(key)) {
-      const value: string | null = url.searchParams.get(alias);
-
-      if (value) {
-        return value;
-      }
-    }
-
-    return null;
   };
 
   const currentDirection = (): 'asc' | 'desc' | null => {
@@ -1024,38 +826,6 @@
     }
   };
 
-  const toggleRowSelection = (row: T): void => {
-    const key: TableRowKey | null = rowKey(row);
-
-    if (key === null) {
-      return;
-    }
-
-    const next = new SvelteSet(selectedRowSet);
-    if (next.has(key)) {
-      next.delete(key);
-    } else {
-      next.add(key);
-    }
-    selectedRowSet = next;
-  };
-
-  const toggleAllVisibleRows = (): void => {
-    const next = new SvelteSet(selectedRowSet);
-    if (allVisibleRowsSelected) {
-      selectableRows.forEach((row: T): void => {
-        const key = rowKey(row);
-        if (key !== null) next.delete(key);
-      });
-    } else {
-      selectableRows.forEach((row: T): void => {
-        const key = rowKey(row);
-        if (key !== null) next.add(key);
-      });
-    }
-    selectedRowSet = next;
-  };
-
   const setSearch = (value: string): void => updateSearch(value);
   const setPerPage = (value: number): void => updatePerPage(value);
 
@@ -1102,18 +872,36 @@
   };
 
   const putState = (nextState: Partial<TableDefinition<T>['state']>): void => {
+    const updates: Record<string, QueryValue> = {};
+    let hasSearchUpdate = false;
+
     if (typeof nextState.search === 'string') {
-      setSearch(nextState.search);
+      clearSelection();
+      searchDraft = autoVisit ? nextState.search : null;
+      tableApi.setSearch(nextState.search);
+      onSearchChange?.(nextState.search);
+      hasSearchUpdate = true;
+      updates.search = nextState.search;
+      updates.page = null;
+      updates.cursor = null;
     }
 
     if (typeof nextState.perPage === 'number') {
-      setPerPage(nextState.perPage);
+      tableApi.setPerPage(nextState.perPage);
+      onPerPageChange?.(nextState.perPage);
+      updates.perPage = nextState.perPage === pagination.defaultPerPage ? null : nextState.perPage;
+      updates.page = null;
+      updates.cursor = null;
     }
 
     if (typeof nextState.sort === 'string' || nextState.sort === null) {
       const direction: 'asc' | 'desc' | null =
         nextState.direction === 'asc' || nextState.direction === 'desc' ? nextState.direction : null;
-      setSort(nextState.sort, direction);
+      tableApi.setSort(nextState.sort, direction);
+      updates.sort = nextState.sort;
+      updates.direction = nextState.sort === null ? null : direction;
+      updates.page = null;
+      updates.cursor = null;
     }
 
     if (nextState.columns && typeof nextState.columns === 'object' && !Array.isArray(nextState.columns)) {
@@ -1122,7 +910,8 @@
           tableApi.setColumnVisibility(attribute, visible);
         }
       });
-      syncColumnsQuery();
+      const cols = hiddenColumnAttributes();
+      updates.columns = cols.length === 0 ? null : cols;
     }
 
     if (Array.isArray(nextState.sticky)) {
@@ -1130,13 +919,26 @@
         tableApi.setColumnSticky(column.attribute, nextState.sticky?.includes(column.attribute) ?? false);
       });
       void measureStickyOffsets();
-
-      if (autoVisit) {
-        visitWithQuery({
-          sticky: nextState.sticky,
-        });
-      }
+      updates.sticky = nextState.sticky;
     }
+
+    if (!autoVisit || Object.keys(updates).length === 0) {
+      return;
+    }
+
+    if (hasSearchUpdate && searchTimeoutId) {
+      clearTimeout(searchTimeoutId);
+      searchTimeoutId = undefined;
+    }
+
+    const visitId = hasSearchUpdate ? ++latestSearchVisit : latestSearchVisit;
+    visitWithQuery(updates, hasSearchUpdate ? {
+      onFinish: () => {
+        if (visitId === latestSearchVisit && !searchTimeoutId) {
+          searchDraft = null;
+        }
+      },
+    } : undefined);
   };
 
   const toggleItem = (key: TableRowKey | '*'): void => {
@@ -1572,6 +1374,7 @@
                         {rowNumberStart}
                         {autoVisit}
                         {hasCellClickListener}
+                        {hasRowClickListener}
                         onRowClick={handleRowClick}
                         onCellClick={handleCellClick}
                         {onCellUpdated}

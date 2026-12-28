@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte';
+  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
 
   let {
     value = $bindable(15),

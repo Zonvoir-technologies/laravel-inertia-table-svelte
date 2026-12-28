@@ -4,8 +4,8 @@
     FilterDefinition,
     FilterDraftState,
     TableFilterSource,
-  } from '../hooks/useTableFilters.svelte';
-  import type { FilterSlotsMap } from '../hooks/useTableContext.svelte';
+  } from '../hooks/useTableFilters.svelte.js';
+  import type { FilterSlotsMap } from '../hooks/useTableContext.svelte.js';
 
   export type TableFilterPanelProps = {
     open?: boolean;
@@ -29,14 +29,14 @@
   import { twMerge } from 'tailwind-merge';
   import CommonButton from './Common/CommonButton.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte';
-  import { useFilterSlots } from '../hooks/useTableContext.svelte';
+  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
+  import { useFilterSlots } from '../hooks/useTableContext.svelte.js';
   import {
     useTableFilters,
     hasInvalidDraft,
     type FilterValue,
     type ExtensibleTable,
-  } from '../hooks/useTableFilters.svelte';
+  } from '../hooks/useTableFilters.svelte.js';
   import FilterEditor from './filters/FilterEditor.svelte';
   import ActiveFilters from './ActiveFilters.svelte';
 

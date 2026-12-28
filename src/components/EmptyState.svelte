@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { TableAction } from '../types/table';
+  import type { TableAction } from '../types/table.js';
 
   export type EmptyStateProps = {
     title?: string | null;
@@ -15,7 +15,7 @@
 <script lang="ts">
   import CommonIcon from './Common/CommonIcon.svelte';
   import TableActions from './TableActions.svelte';
-  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte';
+  import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
 
   let {
     title = null,

@@ -13,7 +13,7 @@ import type {
   TableRow,
   TableSorting,
   TableViewsConfig
-} from '../types/table';
+} from '../types/table.js';
 
 const DEFAULT_PER_PAGE: number = 15;
 
@@ -109,8 +109,14 @@ function normalizePagination<T extends TableRow>(
   const perPage: number =
     resource.state?.perPage ?? results?.per_page ?? resource.defaultPerPage ?? DEFAULT_PER_PAGE;
 
+  const enabled = typeof resource.pagination === 'boolean'
+    ? resource.pagination
+    : typeof configuredPagination.enabled === 'boolean'
+      ? configuredPagination.enabled
+      : Boolean(resource.pagination ?? results);
+
   return {
-    enabled: Boolean(resource.pagination ?? results),
+    enabled,
     type: configuredPagination.type ?? resource.paginationType ?? 'full',
     perPage,
     defaultPerPage:

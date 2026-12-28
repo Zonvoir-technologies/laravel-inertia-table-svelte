@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration, type TableIcon } from '../../config/tableConfig.svelte';
+  import { useTableConfiguration, type TableIcon } from '../../config/tableConfig.svelte.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
 
   let {

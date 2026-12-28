@@ -1,7 +1,7 @@
 import type { Component } from 'svelte';
-import { SvelteDate, SvelteSet, SvelteURL } from 'svelte/reactivity';
+import { SvelteSet, SvelteURL } from 'svelte/reactivity';
 import { router } from '@inertiajs/svelte';
-import type { TableResource, TableDefinition, TableRow, TableFilter, TableState, TableFilterLayout, TableMeta } from '../types/table';
+import type { TableResource, TableDefinition, TableRow, TableFilter, TableState, TableFilterLayout, TableMeta } from '../types/table.js';
 
 export type FilterScalarValue = string | number | boolean | null;
 export type FilterValue = FilterScalarValue | FilterScalarValue[];
@@ -382,6 +382,41 @@ export function useTableFilters(
   };
 }
 
+const isNumericValue = (item: FilterScalarValue): boolean =>
+  typeof item !== 'boolean' &&
+  /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(String(item).trim()) &&
+  Number.isFinite(Number(item));
+
+const isIsoDate = (item: FilterScalarValue): boolean => {
+  if (typeof item !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item) || item.startsWith('0000')) return false;
+  const date = new Date(`${item}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === item;
+};
+
+const isIsoDateTime = (item: FilterScalarValue): boolean => {
+  if (typeof item !== 'string' || item.startsWith('0000')) return false;
+  const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(item);
+  if (!match) return false;
+  const [, datePart, hourStr, minStr, secStr = '00'] = match;
+  if (!isIsoDate(datePart)) return false;
+  const hour = Number(hourStr);
+  const minute = Number(minStr);
+  const second = Number(secStr);
+  return hour <= 23 && minute <= 59 && second <= 59;
+};
+
+const isKnownOption = (item: FilterScalarValue, definition: FilterDefinition): boolean =>
+  (typeof item === 'string' || typeof item === 'number') &&
+  Boolean(definition.options?.some((option) => String(option.value) === String(item)));
+
+const filterValidators: Record<string, (item: FilterScalarValue, definition: FilterDefinition) => boolean> = {
+  numeric: isNumericValue,
+  date: isIsoDate,
+  datetime: isIsoDateTime,
+  boolean: (item) => typeof item === 'boolean',
+  set: isKnownOption,
+};
+
 /** Check draft completeness; the server remains authoritative. */
 export function isValidFilter(definition: FilterDefinition, filter: FilterDraftState): boolean {
   const comparator = definition.comparators.find((c) => c.key === filter.comparator);
@@ -395,17 +430,10 @@ export function isValidFilter(definition: FilterDefinition, filter: FilterDraftS
   if (value === null) return !!definition.nullable && ['equals', 'not_equals'].includes(comparator.key);
   const values = max === 1 ? [value] : value;
   if (!Array.isArray(values) || values.length < min || (max !== null && values.length > max)) return false;
+  const validator = filterValidators[definition.type];
   if (!values.every((item) => {
     if (Array.isArray(item) || item === null || item === undefined) return false;
-    if (definition.type === 'numeric') return typeof item !== 'boolean' && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(String(item).trim()) && Number.isFinite(Number(item));
-    if (definition.type === 'date') {
-      if (typeof item !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item) || item.startsWith('0000')) return false;
-      const date = new SvelteDate(`${item}T00:00:00Z`);
-      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === item;
-    }
-    if (definition.type === 'boolean') return typeof item === 'boolean';
-    if (definition.type === 'set') return (typeof item === 'string' || typeof item === 'number') && !!definition.options?.some((option) => String(option.value) === String(item));
-    return max === 1 || item !== '';
+    return validator ? validator(item, definition) : (max === 1 || item !== '');
   })) return false;
   if (max === 2 && values.length === 2) {
     return definition.type === 'numeric' ? Number(values[0]) <= Number(values[1]) : String(values[0]) <= String(values[1]);

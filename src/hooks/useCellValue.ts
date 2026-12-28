@@ -1,4 +1,4 @@
-import type { TableCellValue, TableColumn, TableMetaValue, TableRow } from '../types/table';
+import type { TableCellValue, TableColumn, TableMetaValue, TableRow } from '../types/table.js';
 
 export function useRawValue(column: TableColumn, row: TableRow): TableCellValue {
   if (!column || !row) return (column?.defaultValue ?? null) as TableCellValue;

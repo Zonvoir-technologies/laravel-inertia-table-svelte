@@ -2,8 +2,9 @@
   import type { Snippet } from 'svelte';
   import CommonButton from './CommonButton.svelte';
   import CommonIcon from './CommonIcon.svelte';
-  import { portal } from '../../actions/portal';
-  import { useTableDarkMode } from '../../config/tableConfig.svelte';
+  import { portal } from '../../actions/portal.js';
+  import { focusTrap } from '../../actions/focusTrap.js';
+  import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   export interface CommonAlertProps {
     open?: boolean;
@@ -51,6 +52,7 @@
 {#if open}
   <div
     use:portal={'body'}
+    use:focusTrap={{ enabled: open, onEscape: close }}
     class={[
       'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4',
       darkState.isDark ? 'dark' : '',

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { KanbanColumnPayload } from '../../types/table';
+  import type { KanbanColumnPayload } from '../../types/table.js';
 
   export interface KanbanCardMovementMenuProps {
     destinations: KanbanColumnPayload[];
@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration } from '../../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
 
   let {

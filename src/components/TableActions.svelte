@@ -1,7 +1,7 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { CustomActionContext, CustomActionHandler } from '../hooks/useActions.svelte';
-  import type { TableAction, TableDefinition, TableMetaValue, TableRow, TableRowKey } from '../types/table';
+  import type { CustomActionContext, CustomActionHandler } from '../hooks/useActions.svelte.js';
+  import type { TableAction, TableDefinition, TableMetaValue, TableRow, TableRowKey } from '../types/table.js';
 
   export type ActionExecutionPayload = { action: TableAction; response?: TableMetaValue };
   type SelectionMode = 'page' | 'all';
@@ -24,17 +24,16 @@
 </script>
 
 <script lang="ts">
-  import { router } from '@inertiajs/svelte';
-  import { dispatchCustomAction, useCustomActionHandler, useTableContext } from '../hooks/useTableContext.svelte';
-  import type { ButtonVariants } from '../types/table';
-  import { visitUrl } from '../helpers/visitUrl';
-  import { openExternalUrl, safeNavigationUrl, sameOriginUrl } from '../helpers/safeUrl';
+  import { dispatchCustomAction, useCustomActionHandler, useTableContext } from '../hooks/useTableContext.svelte.js';
+  import { executeTableAction, usesBrowserNavigation } from '../hooks/useActions.svelte.js';
+  import type { ButtonVariants } from '../types/table.js';
+  import { safeNavigationUrl } from '../helpers/safeUrl.js';
   import CommonButton from './Common/CommonButton.svelte';
   import TableActionConfirmDialog, { type TableActionConfirmDialogRef } from './TableActionConfirmDialog.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import CommonTooltip from './Common/CommonTooltip.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
   let {
     actions,
@@ -93,71 +92,28 @@
   };
 
   const performAction = (action: TableAction): void => {
-    if (action.url?.url) {
-      const url = actionUrl(action);
-      if (!url) return;
-      if (action.url.target) {
-        openExternalUrl(url, action.url.target);
-        onExecuted?.({ action });
-        return;
-      }
-
-      visitUrl(url, {
-        method: action.url.method ?? 'get',
-        preserveScroll: action.url.preserveScroll ?? false,
-        preserveState: action.url.preserveState ?? false,
-      });
-      return;
-    }
-
-    if (!action.endpoint || action.type === 'custom') {
-      const keys = row
-        ? [keyForRow()].filter((key): key is TableRowKey => key !== null)
-        : selectedKeys;
-
-      dispatchCustomAction({
-        action,
-        keys,
-        setLoadingAction,
-        hasChildListener: Boolean(onCustomAction),
-        onCustomAction,
-        parentHandler: customActionHandler,
-        context: { selectionMode },
-        onExecuted,
-      });
-
-      return;
-    }
-
-    const table: TableDefinition | null = currentTable;
-
-    if (!table) {
-      return;
-    }
-
     const keys: TableRowKey[] = row
       ? [keyForRow()].filter((key): key is TableRowKey => key !== null)
       : selectedKeys;
 
-    const endpoint = sameOriginUrl(action.endpoint);
-    if (!endpoint) return;
-
-    loadingAction = action.key;
-    router.visit(endpoint, {
-      method: 'post',
-      data: {
-        table: table.meta.table,
-        action: action.key,
-        keys,
-        selectionMode,
-        data: action.data ?? {},
-      },
-      preserveScroll: true,
-      preserveState: false,
-      onFinish: (): void => {
-        loadingAction = null;
-        onExecuted?.({ action });
-      },
+    executeTableAction({
+      action,
+      table: currentTable,
+      keys,
+      selectionMode,
+      setLoadingAction,
+      onExecuted,
+      onCustom: (targetAction, targetKeys) =>
+        dispatchCustomAction({
+          action: targetAction,
+          keys: targetKeys,
+          setLoadingAction,
+          hasChildListener: Boolean(onCustomAction),
+          onCustomAction,
+          parentHandler: customActionHandler,
+          context: { selectionMode },
+          onExecuted,
+        }),
     });
   };
 
@@ -166,6 +122,13 @@
 
     if (isDisabled(action)) {
       event.preventDefault();
+      return;
+    }
+
+    if (action.url?.url && usesBrowserNavigation(event, action.url)) {
+      if (action.url.download && action.confirm && actionConfirmDialogRef?.confirm(action, performAction)) {
+        event.preventDefault();
+      }
       return;
     }
 

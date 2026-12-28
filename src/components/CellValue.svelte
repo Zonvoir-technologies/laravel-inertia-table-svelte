@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { ImageConfig, TableAction, TableColumn, TableRow } from '../types/table';
+  import type { ImageConfig, TableAction, TableColumn, TableRow } from '../types/table.js';
 
   export type CellValueProps = {
     column: TableColumn;

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableColumn, TableRow } from '../../types/table';
+  import type { TableColumn, TableRow } from '../../types/table.js';
 
   export type NumberColumnProps = {
     column: TableColumn;
@@ -8,8 +8,8 @@
 </script>
 
 <script lang="ts">
-  import { useRawValue } from '../../hooks/useCellValue';
-  import type { TableCellValue } from '../../types/table';
+  import { useRawValue } from '../../hooks/useCellValue.js';
+  import type { TableCellValue } from '../../types/table.js';
 
   let { column, row }: NumberColumnProps = $props();
 
@@ -71,7 +71,7 @@
     const unsignedValue: string = isNegative ? fixedValue.slice(1) : fixedValue;
     const [integerValue = '0', decimalValue] = unsignedValue.split('.');
     const thousandsSeparator: string = stringMeta('thousandsSeparator', '');
-    const decimalSeparator: string = stringMeta('decimalSeparator', '');
+    const decimalSeparator: string = stringMeta('decimalSeparator', '.');
     const prefix: string = stringMeta('prefix');
     const suffix: string = stringMeta('suffix');
     const groupedInteger: string = groupInteger(integerValue, thousandsSeparator);

@@ -61,8 +61,7 @@ jobs:
 
       - name: Verify declared export targets exist
         run: |
-          test -f dist/zonvoir-table.js || { echo "Missing dist/zonvoir-table.js"; exit 1; }
-          test -f dist/zonvoir-table.cjs || { echo "Missing dist/zonvoir-table.cjs"; exit 1; }
+          test -f dist/index.js || { echo "Missing dist/index.js"; exit 1; }
           test -f dist/index.d.ts || { echo "Missing dist/index.d.ts"; exit 1; }
 
       - name: Inspect publish contents

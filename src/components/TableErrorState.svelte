@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableAction, TableErrorRetryAction } from '../types/table';
+  import type { TableAction, TableErrorRetryAction } from '../types/table.js';
 
   export type TableErrorStateProps = {
     title?: string | null;
@@ -16,7 +16,7 @@
   import CommonButton from './Common/CommonButton.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
   import TableActions from './TableActions.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
   let {
     title = null,

@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Component } from 'svelte';
-  import type { FilterComponentProps, FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte';
+  import type { FilterComponentProps, FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte.js';
 
   export type FilterEditorProps = {
     definition: FilterDefinition;
@@ -13,7 +13,7 @@
 </script>
 
 <script lang="ts">
-  import { useCustomFilterComponents } from '../../hooks/useTableContext.svelte';
+  import { useCustomFilterComponents } from '../../hooks/useTableContext.svelte.js';
   import TextFilter from './TextFilter.svelte';
   import BooleanFilter from './BooleanFilter.svelte';
   import DateFilter from './DateFilter.svelte';

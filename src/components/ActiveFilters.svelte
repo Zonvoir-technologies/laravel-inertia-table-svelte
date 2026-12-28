@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { ActiveFilterState, FilterDefinition } from '../hooks/useTableFilters.svelte';
+  import type { ActiveFilterState, FilterDefinition } from '../hooks/useTableFilters.svelte.js';
 
   export type ActiveFiltersProps = {
     definitions?: FilterDefinition[];
@@ -13,8 +13,8 @@
 <script lang="ts">
   import { twMerge } from 'tailwind-merge';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
-  import { formatFilterValue } from '../hooks/useTableFilters.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
+  import { formatFilterValue } from '../hooks/useTableFilters.svelte.js';
 
   let {
     definitions = [],

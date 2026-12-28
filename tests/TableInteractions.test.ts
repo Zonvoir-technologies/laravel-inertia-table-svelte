@@ -315,7 +315,7 @@ describe('Table Interactions', () => {
     fireEvent.change(perPageSelect, { target: { value: '25' } });
 
     expect(router.visit).toHaveBeenLastCalledWith(
-      '/?employees%5BperPage%5D=25',
+      '/?employees%5Bsearch%5D=ada&employees%5BperPage%5D=25',
       expect.objectContaining({
         preserveScroll: true,
         preserveState: true,
@@ -367,7 +367,7 @@ describe('Table Interactions', () => {
     fireEvent.click(abnMenuItems[abnMenuItems.length - 1]);
 
     expect(router.visit).toHaveBeenLastCalledWith(
-      '/providers?columns%5B0%5D=abn',
+      '/providers?sort=provider&direction=desc&columns%5B0%5D=abn',
       expect.objectContaining({
         preserveScroll: true,
         preserveState: true,
@@ -497,7 +497,7 @@ describe('Table Interactions', () => {
     expect(resource.columns[0]).toEqual({ key: 'name', header: 'Name' });
   });
 
-  it('debounces searches and removes nested query aliases', async () => {
+  it('debounces searches and preserves bare params for named tables', async () => {
     vi.useFakeTimers();
     window.history.pushState({}, '', '/employees?employees%5Bsearch%5D%5B0%5D=old&search=old');
 
@@ -518,7 +518,7 @@ describe('Table Interactions', () => {
     await tick();
 
     expect(router.visit).toHaveBeenLastCalledWith(
-      '/employees?employees%5Bsearch%5D=ada',
+      '/employees?search=old&employees%5Bsearch%5D=ada',
       expect.anything(),
     );
   });

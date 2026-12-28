@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TableAction } from '../types/table';
+  import type { TableAction } from '../types/table.js';
 
   export type ConfirmHandler = (action: TableAction) => void;
   export type TableActionConfirmDialogRef = {
@@ -10,7 +10,7 @@
 
 <script lang="ts">
   import ConfirmDialog from './ConfirmDialog.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
   type ConfirmConfig = Exclude<TableAction['confirm'], boolean | undefined>;
 

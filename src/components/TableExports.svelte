@@ -1,36 +1,44 @@
 <script module lang="ts">
-  import type { Page, PageProps, RequestPayload } from '@inertiajs/core';
-  import type { TableExport, TableRowKey, TableState } from '../types/table';
+  import type { TableExport, TableRowKey, TableState } from '../types/table.js';
 
   type ExportAlertPayload = { title?: string | null; message?: string | null };
 
-  export interface ExportPageProps extends PageProps {
+  export interface ExportPageProps {
     flash?: {
       table_export_dialog?: ExportAlertPayload;
       table_export?: ExportAlertPayload;
     };
     table_export_dialog?: ExportAlertPayload;
     table_export?: ExportAlertPayload;
+    [key: string]: unknown;
   }
 
-  export type ExportExecutionPayload = { export: TableExport; response?: Response | Page<ExportPageProps> | null };
+  export interface ExportInertiaPage<TProps = ExportPageProps> {
+    props: TProps;
+  }
+
+  export type ExportExecutionPayload = { export: TableExport; response?: Response | ExportInertiaPage | null };
+  export type ExportErrorPayload = { export: TableExport; message: string };
 
   export interface TableExportsProps {
     exports: TableExport[];
     selectedKeys?: TableRowKey[];
     state?: TableState;
     onExecuted?: (payload: ExportExecutionPayload) => void;
+    onError?: (payload: ExportErrorPayload) => void;
   }
 </script>
 
 <script lang="ts">
   import { router } from '@inertiajs/svelte';
-  import type { TableDefinition, TableMeta, TableMetaValue } from '../types/table';
-  import { useTableContext } from '../hooks/useTableContext.svelte';
+  import type { TableDefinition, TableMeta, TableMetaValue } from '../types/table.js';
+  import { useTableContext } from '../hooks/useTableContext.svelte.js';
+  import { xsrfHeaders } from '../helpers/requestHeaders.js';
+  import { sameOriginUrl } from '../helpers/safeUrl.js';
   import CommonButton from './Common/CommonButton.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import CommonAlert from './Common/CommonAlert.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
   type ExportRequestPayload = {
     table: TableMetaValue;
@@ -40,32 +48,6 @@
     data: NonNullable<TableExport['data']>;
   };
   type FormFieldSerializable = TableMetaValue | TableState | TableRowKey[] | TableMeta | NonNullable<TableExport['data']>;
-
-  const xsrfToken = (): string | null => {
-    if (typeof document === 'undefined') {
-      return null;
-    }
-
-    const cookie: string | undefined = document.cookie
-      .split('; ')
-      .find((value: string): boolean => value.startsWith('XSRF-TOKEN='));
-
-    if (!cookie) {
-      return null;
-    }
-
-    try {
-      return decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
-    } catch {
-      return null;
-    }
-  };
-
-  const xsrfHeaders = (): Record<string, string> => {
-    const token: string | null = xsrfToken();
-
-    return token ? { 'X-XSRF-TOKEN': token } : {};
-  };
 
   const appendFormData = (formData: FormData, name: string, value: FormFieldSerializable): void => {
     if (value === null || typeof value === 'undefined') {
@@ -99,7 +81,15 @@
     const disposition: string | null = response.headers.get('content-disposition');
     const match: RegExpMatchArray | null = disposition?.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i) ?? null;
 
-    return match?.[1] ? decodeURIComponent(match[1]) : fallback;
+    if (!match?.[1]) {
+      return fallback;
+    }
+
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      return match[1];
+    }
   };
 
   const downloadBlob = (blob: Blob, filename: string): void => {
@@ -114,7 +104,7 @@
     URL.revokeObjectURL(url);
   };
 
-  const exportAlertPayloadFromPage = (page: Page<ExportPageProps>): ExportAlertPayload | null =>
+  const exportAlertPayloadFromPage = (page: ExportInertiaPage): ExportAlertPayload | null =>
     page.props.flash?.table_export_dialog
     ?? page.props.flash?.table_export
     ?? page.props.table_export_dialog
@@ -126,6 +116,7 @@
     selectedKeys = [],
     state: exportState = {},
     onExecuted,
+    onError,
   }: TableExportsProps = $props();
 
   const tableConfig = $derived(useTableConfiguration());
@@ -166,6 +157,12 @@
     exportAlertOpen = true;
   };
 
+  const showExportError = (message: string): void => {
+    exportAlertTitle = tableConfig.labels.exportFailed;
+    exportAlertMessage = message;
+    exportAlertOpen = true;
+  };
+
   const shouldShowProcessingAlert = (exportAction: TableExport): boolean =>
     Boolean(exportAction.queued) || exportAction.asDownload === false;
 
@@ -179,9 +176,17 @@
       return;
     }
 
-    const endpoint: string | null = exportEndpoint(exportAction);
+    const rawEndpoint: string | null = exportEndpoint(exportAction);
 
+    if (!rawEndpoint) {
+      return;
+    }
+
+    const endpoint = sameOriginUrl(rawEndpoint);
     if (!endpoint) {
+      const message = tableConfig.labels.exportFailed;
+      showExportError(message);
+      onError?.({ export: exportAction, message });
       return;
     }
 
@@ -201,6 +206,10 @@
 
       downloadBlob(await response.blob(), filenameFromResponse(response, `${exportAction.key}.xlsx`));
       onExecuted?.({ export: exportAction });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : tableConfig.labels.exportFailed;
+      showExportError(message);
+      onError?.({ export: exportAction, message });
     } finally {
       loadingExport = null;
     }
@@ -218,23 +227,37 @@
       return;
     }
 
-    const endpoint: string | null = exportEndpoint(exportAction);
+    const rawEndpoint: string | null = exportEndpoint(exportAction);
 
-    if (!endpoint) {
+    if (!rawEndpoint) {
       onExecuted?.({ export: exportAction });
+      return;
+    }
+
+    const endpoint = sameOriginUrl(rawEndpoint);
+    if (!endpoint) {
+      const message = tableConfig.labels.exportFailed;
+      showExportError(message);
+      onError?.({ export: exportAction, message });
       return;
     }
 
     loadingExport = exportAction.key;
     router.visit(endpoint, {
       method: 'post',
-      data: exportPayload(table, exportAction) as RequestPayload,
+      data: exportPayload(table, exportAction) as unknown as Parameters<typeof router.visit>[1] extends { data?: infer D } ? D : never,
       preserveScroll: true,
       preserveState: shouldShowProcessingAlert(exportAction),
       onSuccess: (page): void => {
         if (shouldShowProcessingAlert(exportAction)) {
-          showExportAlert(exportAlertPayloadFromPage(page as Page<ExportPageProps>));
+          showExportAlert(exportAlertPayloadFromPage(page as unknown as ExportInertiaPage));
         }
+      },
+      onError: (errors: Record<string, string | string[]>): void => {
+        const first = Object.values(errors)[0];
+        const message = Array.isArray(first) ? String(first[0] ?? tableConfig.labels.exportFailed) : (first ?? tableConfig.labels.exportFailed);
+        showExportError(message);
+        onError?.({ export: exportAction, message });
       },
       onFinish: (): void => {
         loadingExport = null;

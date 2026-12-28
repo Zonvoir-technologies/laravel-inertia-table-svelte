@@ -9,7 +9,7 @@
     KanbanPaginationMode,
     TableDefinition,
     TableEmptyState,
-  } from '../../types/table';
+  } from '../../types/table.js';
   import type { KanbanCardSlotProps } from './KanbanCardList.svelte';
 
   export interface KanbanColumnProps {
@@ -47,7 +47,7 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration } from '../../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
   import KanbanCardList from './KanbanCardList.svelte';
   import CommonIcon from '../Common/CommonIcon.svelte';
   import CommonBadge from '../Common/CommonBadge.svelte';
@@ -168,8 +168,8 @@
   class={[
     tableConfig.classes.kanbanColumn,
     isDraggingColumn ? tableConfig.classes.kanbanColumnDragging : '',
-    columnDropPosition === 'left' ? 'border-l-4 border-l-primary-500' : '',
-    columnDropPosition === 'right' ? 'border-r-4 border-r-primary-500' : '',
+    columnDropPosition === 'left' ? 'border-l-4 border-l-[var(--zt-primary,#64748b)]' : '',
+    columnDropPosition === 'right' ? 'border-r-4 border-r-[var(--zt-primary,#64748b)]' : '',
   ]
     .filter(Boolean)
     .join(' ')}

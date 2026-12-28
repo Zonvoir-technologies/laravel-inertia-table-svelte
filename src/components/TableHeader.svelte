@@ -1,7 +1,7 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { TableColumn, TableDefinition, TableResource, TableSorting } from '../types/table';
-  import type { TableApi } from '../hooks/useTable.svelte';
+  import type { TableColumn, TableDefinition, TableResource, TableSorting } from '../types/table.js';
+  import type { TableApi } from '../hooks/useTable.svelte.js';
 
   export type SortDirection = 'asc' | 'desc';
 
@@ -30,13 +30,13 @@
   import TableCell from './TableCell.svelte';
   import TableHeaderDropdown from './TableHeaderDropdown.svelte';
   import CommonTooltip from './Common/CommonTooltip.svelte';
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
-  import { useColumnPersistence } from '../hooks/useColumnPersistence.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
+  import { useColumnPersistence } from '../hooks/useColumnPersistence.svelte.js';
 
   let {
     columns,
     allColumns,
-    sorting: _sorting,
+    sorting,
     sticky = false,
     stickyOffsets,
     stickySides,
@@ -192,9 +192,11 @@
       }
     }
 
-    onReorder?.(finalOrder);
-    if (tableApi && typeof tableApi.reorderColumns === 'function') {
-      tableApi.reorderColumns(finalOrder);
+    const tableApiRef = tableApi;
+    if (onReorder) {
+      onReorder(finalOrder);
+    } else if (tableApiRef && typeof tableApiRef.reorderColumns === 'function') {
+      tableApiRef.reorderColumns(finalOrder);
     }
 
     void persistColumnOrder(finalOrder);
@@ -238,6 +240,15 @@
       <TableCell
         as="th"
         {column}
+        ariaSort={
+          sorting.column === column.attribute && sorting.direction === 'asc'
+            ? 'ascending'
+            : sorting.column === column.attribute && sorting.direction === 'desc'
+              ? 'descending'
+              : column.sortable
+                ? 'none'
+                : undefined
+        }
         stickyOffset={stickyOffsets[column.attribute]}
         stickySide={stickySides[column.attribute]}
         draggable={canReorder ? true : undefined}
@@ -251,6 +262,7 @@
         {#if isHeaderInteractive(column)}
           <TableHeaderDropdown
             {column}
+            sortDirection={sorting.column === column.attribute ? sorting.direction : null}
             canStick={canStick(column)}
             isSticky={isColumnSticky(column)}
             triggerClass={[tableConfig.classes.headerButton, alignmentClass(column)]}

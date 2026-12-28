@@ -43,6 +43,19 @@ export type TableLabels = {
   exports: string;
   exportStarted: string;
   exportProcessing: string;
+  exportFailed: string;
+  firstPage: string;
+  previousPage: string;
+  nextPage: string;
+  lastPage: string;
+  nullValue: string;
+  searchOptions: string;
+  noOptionsFound: string;
+  save: string;
+  saving: string;
+  addDescription: string;
+  dismissError: string;
+  editField: (label: string) => string;
   filter: string;
   filters: string;
   hideFilters: string;
@@ -316,7 +329,7 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     loadMore: 'heroicons:arrow-down',
   },
   classes: {
-    root: 'zt-table flex max-w-full items-stretch border border-slate-200 bg-white shadow-sm rounder-md',
+    root: 'zt-table flex max-w-full items-stretch border border-slate-200 bg-white shadow-sm rounded-md',
     rootDark: '',
     toolbar: 'zt-table-toolbar relative border-b border-slate-100 px-4 py-4',
     toolbarContent: 'zt-table-toolbar-content flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
@@ -389,7 +402,7 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     // Kanban classes
     kanbanBoard: 'zt-kanban-board flex w-full gap-4 overflow-x-auto pb-4 pt-1 items-stretch overscroll-x-contain',
     kanbanColumn: 'zt-kanban-column flex min-w-80 flex-1 flex-col rounded-lg border border-slate-200 bg-slate-100 transition-colors',
-    kanbanColumnDragging: 'opacity-50 ring-2 ring-primary-500',
+    kanbanColumnDragging: 'opacity-50 ring-2 ring-[var(--zt-primary,#64748b)]',
     kanbanColumnHeader: 'zt-kanban-column-header flex items-center justify-between px-3 py-2.5 font-semibold text-sm text-slate-800 border-b border-slate-200/60',
     kanbanColumnTitle: 'flex items-center gap-2 truncate',
     kanbanColumnCount: 'inline-flex items-center justify-center px-2 py-0.5 text-xs font-medium rounded-full bg-slate-200 text-slate-700',
@@ -397,8 +410,8 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     kanbanCardListDropTarget: 'bg-slate-200/60 rounded-md ring-2 ring-dashed ring-slate-400',
     kanbanCard: 'zt-kanban-card group relative flex flex-col rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition-colors duration-150 hover:border-slate-300 hover:shadow',
     kanbanCardDragging: 'opacity-40 scale-95 shadow-lg',
-    kanbanCardDropTop: 'border-t-2 border-primary-500',
-    kanbanCardDropBottom: 'border-b-2 border-primary-500',
+    kanbanCardDropTop: 'border-t-2 border-[var(--zt-primary,#64748b)]',
+    kanbanCardDropBottom: 'border-b-2 border-[var(--zt-primary,#64748b)]',
     kanbanEmptyState: 'zt-kanban-empty-state flex flex-col items-center justify-center p-6 text-center text-xs text-slate-400',
     kanbanLoadMoreButton: 'w-full py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white/60 hover:bg-white rounded-md border border-slate-200 transition-colors cursor-pointer',
     viewSwitcher: 'zt-view-switcher inline-flex h-9 items-center rounded-lg p-0.5 bg-slate-100 border border-slate-200',
@@ -422,6 +435,19 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     exports: 'Exports',
     exportStarted: 'Export started',
     exportProcessing: 'Your export is being processed.',
+    exportFailed: 'Export failed. Please try again.',
+    firstPage: 'First page',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
+    lastPage: 'Last page',
+    nullValue: 'Null value',
+    searchOptions: 'Search options...',
+    noOptionsFound: 'No options found.',
+    save: 'Save',
+    saving: 'Saving…',
+    addDescription: 'Add description',
+    dismissError: 'Dismiss error',
+    editField: (label: string): string => `Edit ${label}`,
     filter: 'Filter',
     filters: 'Filters',
     hideFilters: 'Hide filters',

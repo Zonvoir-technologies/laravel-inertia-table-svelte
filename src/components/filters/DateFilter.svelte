@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte';
+  import type { FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte.js';
 
   export type DateFilterProps = {
     definition: FilterDefinition;
@@ -11,10 +11,9 @@
 </script>
 
 <script lang="ts">
-  import CommonSelect from '../Common/CommonSelect.svelte';
   import CommonDatepicker, { type PresetItem } from '../Common/CommonDatepicker.svelte';
   import CommonDateRangePicker from '../Common/CommonDateRangePicker.svelte';
-  import { useFilterField } from './useFilterField.svelte';
+  import FilterWrapper from './FilterWrapper.svelte';
 
   let {
     definition,
@@ -24,29 +23,21 @@
     onEnter,
   }: DateFilterProps = $props();
 
-  const field = useFilterField(() => ({
-    definition,
-    value,
-    compact,
-    onChange,
-    onEnter,
-  }));
-
   const isTimeEnabled = $derived(definition.type === 'datetime' || Boolean(definition.enableTime));
 
-  const updateDatepickerValue = (val: string, index: number): void => {
-    if (field.count > 1) {
-      const values = Array.from({ length: field.count }, (_, i) => String(field.valueAt(i) ?? ''));
+  const updateDatepickerValue = (
+    val: string,
+    index: number,
+    count: number,
+    valueAt: (i: number) => unknown,
+    update: (next: string | string[]) => void,
+  ): void => {
+    if (count > 1) {
+      const values = Array.from({ length: count }, (_, i) => String(valueAt(i) ?? ''));
       values[index] = val;
-      field.update(values);
+      update(values);
     } else {
-      field.update(val);
-    }
-  };
-
-  const updateDateRangeValue = (val: [string, string]): void => {
-    if (Array.isArray(val)) {
-      field.update([val[0], val[1]]);
+      update(val);
     }
   };
 
@@ -63,69 +54,59 @@
   };
 </script>
 
-<div class={field.itemClass} data-filter-key={definition.key}>
-  {#if !compact}
-    <div class="flex items-center justify-between mb-2">
-      <div class="flex items-center gap-1.5">
-        {#if field.isFieldActive}
-          <span class={field.activeDotClass} aria-hidden="true"></span>
-        {/if}
-        <!-- svelte-ignore a11y_label_has_associated_control -->
-        <label class={field.labelClass}>{field.displayLabel}</label>
-      </div>
-      {#if field.canClear}
-        <button
-          type="button"
-          class={field.clearButtonClass}
-          onclick={() => onChange?.(null)}
-        >
-          Clear
-        </button>
-      {/if}
-    </div>
-  {/if}
-
-  <div class="flex flex-col gap-2">
-    <CommonSelect
-      followTableTheme
-      value={field.comparator}
-      options={definition.comparators}
-      ariaLabel="Filter comparator"
-      {compact}
-      onChange={field.changeComparator}
-    />
-
-    {#if field.nullable}
-      <label class={field.nullableLabelClass}>
-        <input
-          type="checkbox"
-          checked={field.isNull}
-          aria-label={`${definition.label} is null`}
-          onchange={(e) => field.update((e.currentTarget as HTMLInputElement).checked ? null : '')}
+<FilterWrapper {definition} {value} {compact} {onChange} {onEnter}>
+  {#snippet children({ count, valueAt, update })}
+    <div class="flex flex-col gap-2">
+      {#if count === 2}
+        <CommonDateRangePicker
+          value={[String(valueAt(0) ?? ''), String(valueAt(1) ?? '')]}
+          enableTime={isTimeEnabled}
+          time24h={definition.time24h}
+          presets={definition.presets}
+          minDate={definition.minDate}
+          maxDate={definition.maxDate}
+          numberOfMonths={definition.numberOfMonths ?? 2}
+          showWeekNumbers={definition.showWeekNumbers}
+          weekStartsOn={definition.weekStartsOn}
+          clearable={definition.clearable ?? true}
+          {compact}
+          ariaLabelStart="Filter value 1"
+          ariaLabelEnd="Filter value 2"
+          placeholder="Select date range..."
+          onChange={(val) => {
+            if (Array.isArray(val)) update([val[0], val[1]]);
+          }}
+          onPresetSelect={handlePresetSelect}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.stopPropagation();
+              onEnter?.();
+            }
+          }}
         />
-        Null value
-      </label>
-    {/if}
-
-    {#if !field.isNull}
-      <div class="flex flex-col gap-2">
-        {#if field.count === 2}
-          <CommonDateRangePicker
-            value={[String(field.valueAt(0) ?? ''), String(field.valueAt(1) ?? '')]}
+      {:else}
+        {#each Array.from({ length: count }, (_, idx) => idx) as index (index)}
+          <CommonDatepicker
+            value={String(valueAt(index) ?? '')}
             enableTime={isTimeEnabled}
             time24h={definition.time24h}
             presets={definition.presets}
             minDate={definition.minDate}
             maxDate={definition.maxDate}
-            numberOfMonths={definition.numberOfMonths ?? 2}
+            numberOfMonths={definition.numberOfMonths}
             showWeekNumbers={definition.showWeekNumbers}
             weekStartsOn={definition.weekStartsOn}
             clearable={definition.clearable ?? true}
             {compact}
-            ariaLabelStart="Filter value 1"
-            ariaLabelEnd="Filter value 2"
-            placeholder="Select date range..."
-            onChange={updateDateRangeValue}
+            ariaLabel={count > 1 ? `Filter value ${index + 1}` : 'Filter value'}
+            placeholder={
+              count > 1
+                ? index === 0
+                  ? 'From date...'
+                  : 'To date...'
+                : `Filter ${definition.label.toLowerCase()}...`
+            }
+            onChange={(val) => updateDatepickerValue(val, index, count, valueAt, update)}
             onPresetSelect={handlePresetSelect}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -134,40 +115,8 @@
               }
             }}
           />
-        {:else}
-          {#each Array.from({ length: field.count }, (_, idx) => idx) as index (index)}
-            <CommonDatepicker
-              value={String(field.valueAt(index) ?? '')}
-              enableTime={isTimeEnabled}
-              time24h={definition.time24h}
-              presets={definition.presets}
-              minDate={definition.minDate}
-              maxDate={definition.maxDate}
-              numberOfMonths={definition.numberOfMonths}
-              showWeekNumbers={definition.showWeekNumbers}
-              weekStartsOn={definition.weekStartsOn}
-              clearable={definition.clearable ?? true}
-              {compact}
-              ariaLabel={field.count > 1 ? `Filter value ${index + 1}` : 'Filter value'}
-              placeholder={
-                field.count > 1
-                  ? index === 0
-                    ? 'From date...'
-                    : 'To date...'
-                  : `Filter ${definition.label.toLowerCase()}...`
-              }
-              onChange={(val) => updateDatepickerValue(val, index)}
-              onPresetSelect={handlePresetSelect}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.stopPropagation();
-                  onEnter?.();
-                }
-              }}
-            />
-          {/each}
-        {/if}
-      </div>
-    {/if}
-  </div>
-</div>
+        {/each}
+      {/if}
+    </div>
+  {/snippet}
+</FilterWrapper>

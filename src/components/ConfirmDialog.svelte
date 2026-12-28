@@ -17,10 +17,11 @@
 </script>
 
 <script lang="ts">
-  import { portal } from '../actions/portal';
+  import { portal } from '../actions/portal.js';
+  import { focusTrap } from '../actions/focusTrap.js';
   import CommonButton from './Common/CommonButton.svelte';
-  import { usePageScrollLock } from '../hooks/usePageScrollLock';
-  import { useTableDarkMode } from '../config/tableConfig.svelte';
+  import { usePageScrollLock } from '../hooks/usePageScrollLock.js';
+  import { useTableDarkMode } from '../config/tableConfig.svelte.js';
 
   type DialogResult = 'confirm' | 'cancel';
 
@@ -79,6 +80,7 @@
 {#if open}
   <div
     use:portal={'body'}
+    use:focusTrap={{ enabled: open, onEscape: () => close('cancel') }}
     class={[
       'zt-confirm-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4',
       darkState.isDark ? 'dark' : '',

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/svelte';
-import type { KanbanColumnPayload, KanbanPayload, TableDefinition } from '../types/table';
+import type { KanbanColumnPayload, KanbanPayload, TableDefinition } from '../types/table.js';
 
 type PropRecord = Record<string, unknown>;
 

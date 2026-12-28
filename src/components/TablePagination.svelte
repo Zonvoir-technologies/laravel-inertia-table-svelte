@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TablePagination as TablePaginationType, TableRowKey } from '../types/table';
+  import type { TablePagination as TablePaginationType, TableRowKey } from '../types/table.js';
 
   export type TablePaginationProps = {
     pagination: TablePaginationType;
@@ -12,13 +12,14 @@
 
 <script lang="ts">
   import RowsPerPageSelect from './RowsPerPageSelect.svelte';
-  import type { PaginatorLink } from '../types/table';
+  import type { PaginatorLink } from '../types/table.js';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration, useTableDarkMode, type TableIcon } from '../config/tableConfig.svelte';
+  import { useTableConfiguration, useTableDarkMode, type TableIcon } from '../config/tableConfig.svelte.js';
 
   type PaginationButtonLink = {
     icon: TableIcon;
     label: string;
+    ariaLabel: string;
     url: string | null;
     active: boolean;
   };
@@ -51,10 +52,10 @@
   );
 
   const paginationLinks = $derived<PaginationButtonLink[]>([
-    { icon: 'firstPage', label: '&laquo;', url: onFirstPage ? null : firstPageUrl, active: false },
-    { icon: 'previousPage', label: '&lsaquo;', url: pagination.previousPageUrl, active: false },
-    { icon: 'nextPage', label: '&rsaquo;', url: pagination.nextPageUrl, active: false },
-    { icon: 'lastPage', label: '&raquo;', url: onLastPage ? null : lastPageUrl, active: false },
+    { icon: 'firstPage', label: '&laquo;', ariaLabel: tableConfig.labels.firstPage, url: onFirstPage ? null : firstPageUrl, active: false },
+    { icon: 'previousPage', label: '&lsaquo;', ariaLabel: tableConfig.labels.previousPage, url: pagination.previousPageUrl, active: false },
+    { icon: 'nextPage', label: '&rsaquo;', ariaLabel: tableConfig.labels.nextPage, url: pagination.nextPageUrl, active: false },
+    { icon: 'lastPage', label: '&raquo;', ariaLabel: tableConfig.labels.lastPage, url: onLastPage ? null : lastPageUrl, active: false },
   ]);
 
   const selectedRowCount = $derived(selectedRows.size);
@@ -88,6 +89,7 @@
         <button
           type="button"
           data-test="pagination-button"
+          aria-label={link.ariaLabel}
           class={[
             tableConfig.classes.paginationButton,
             link.active ? 'bg-slate-100 text-slate-950' : 'bg-white text-slate-700',

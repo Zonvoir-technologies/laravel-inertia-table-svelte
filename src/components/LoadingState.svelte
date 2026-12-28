@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-  import { useTableConfiguration } from '../config/tableConfig.svelte';
+  import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
   let {
     colspan = 1,

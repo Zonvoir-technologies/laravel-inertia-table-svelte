@@ -100,15 +100,11 @@ export function useScreenSize(
 
   setupSharedListener();
 
-  try {
-    $effect(() => {
-      return () => {
-        removeSharedListener();
-      };
-    });
-  } catch {
-    // Allow calling outside component effect root in unit tests.
-  }
+  $effect(() => {
+    return () => {
+      removeSharedListener();
+    };
+  });
 
   const mergedBreakpoints = $derived<Record<string, number>>({
     ...defaultBreakpoints,

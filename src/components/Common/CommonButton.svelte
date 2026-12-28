@@ -3,8 +3,8 @@
   import { twMerge } from 'tailwind-merge';
   import Spinner from '../Spinner.svelte';
   import CommonIcon from './CommonIcon.svelte';
-  import type { ButtonVariants } from '../../types/table';
-  import { useTableDarkMode } from '../../config/tableConfig.svelte';
+  import type { ButtonVariants } from '../../types/table.js';
+  import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   type Variant = ButtonVariants;
   type Size = 'default' | 'sm' | 'lg' | 'icon' | 'icon-sm' | 'icon-lg';

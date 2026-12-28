@@ -331,7 +331,7 @@ describe('KanbanBoard & Components', () => {
     expect(container.querySelector('[data-test="card-meta-details"]')).toBeNull();
   });
 
-  it('emits editable card errors without rendering the message inside the card', async () => {
+  it('emits editable card errors and displays them accessibly beside the field', async () => {
     vi.mocked(router.visit).mockImplementation((_url, options) => {
       const callbacks = options as {
         onError?: (errors: Record<string, string>) => void;
@@ -368,7 +368,9 @@ describe('KanbanBoard & Components', () => {
     await waitFor(() =>
       expect(onEditError).toHaveBeenCalledWith('The Title field must not be greater than 1 character.'),
     );
-    expect(container.querySelector('[data-test="kanban-card-101"]')?.textContent).not.toContain('must not be greater');
+    const describedBy = input.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)?.textContent).toContain('must not be greater');
     expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 

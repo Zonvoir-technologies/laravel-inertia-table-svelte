@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import { twMerge } from 'tailwind-merge';
   import CommonIcon from './CommonIcon.svelte';
-  import { useTableDarkMode } from '../../config/tableConfig.svelte';
+  import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   type BadgeVariant = 'solid' | 'outline' | 'ghost';
   type BadgeSize = 'default' | 'sm' | 'xs';

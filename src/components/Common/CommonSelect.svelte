@@ -51,7 +51,7 @@
   import { tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { twMerge } from 'tailwind-merge';
-  import { useTableDarkMode } from '../../config/tableConfig.svelte';
+  import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
 
   interface NormalizedOption {
     value: string | number | boolean;
@@ -158,21 +158,27 @@
     );
   });
 
-  const groupedOptions = $derived.by(() => {
-    const groups: { name?: string; options: NormalizedOption[] }[] = [];
-    const groupMap = new SvelteMap<string, NormalizedOption[]>();
-    const noGroup: NormalizedOption[] = [];
+  const generatedId = $props.id();
+  const resolvedId = $derived(id ?? generatedId);
 
-    for (const opt of filteredOptions) {
+  const groupedOptions = $derived.by(() => {
+    const groups: { name?: string; options: Array<{ opt: NormalizedOption; index: number }> }[] = [];
+    const groupMap = new SvelteMap<string, Array<{ opt: NormalizedOption; index: number }>>();
+    const noGroup: Array<{ opt: NormalizedOption; index: number }> = [];
+
+    filteredOptions.forEach((opt, index) => {
+      const entry = { opt, index };
       if (opt.group) {
-        if (!groupMap.has(opt.group)) {
-          groupMap.set(opt.group, []);
+        let bucket = groupMap.get(opt.group);
+        if (!bucket) {
+          bucket = [];
+          groupMap.set(opt.group, bucket);
         }
-        groupMap.get(opt.group)!.push(opt);
+        bucket.push(entry);
       } else {
-        noGroup.push(opt);
+        noGroup.push(entry);
       }
-    }
+    });
 
     if (noGroup.length > 0) {
       groups.push({ options: noGroup });
@@ -526,7 +532,7 @@
 
       <div
         bind:this={listboxRef}
-        id={`${id ?? 'select'}-listbox`}
+        id={`${resolvedId}-listbox`}
         role="listbox"
         aria-label={ariaLabel}
         class="max-h-60 overflow-auto p-1 [scrollbar-width:thin]"
@@ -538,8 +544,7 @@
                 {group.name}
               </div>
             {/if}
-            {#each group.options as opt (String(opt.value))}
-              {@const optIdx = flatOptions.findIndex((o) => String(o.value) === String(opt.value))}
+            {#each group.options as { opt, index: optIdx } (String(opt.value))}
               {@const selected = isSelected(opt)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <div
@@ -593,6 +598,8 @@
 
   <select
     aria-label={ariaLabel}
+    aria-hidden="true"
+    tabindex="-1"
     {name}
     {disabled}
     {multiple}
