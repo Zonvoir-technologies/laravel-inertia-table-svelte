@@ -164,7 +164,9 @@
 
   const groupedOptions = $derived.by(() => {
     const groups: { name?: string; options: Array<{ opt: NormalizedOption; index: number }> }[] = [];
-    const groupMap = new SvelteMap<string, Array<{ opt: NormalizedOption; index: number }>>();
+    // Use a plain Map inside $derived to avoid state_unsafe_mutation in Svelte 5.0.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const groupMap = new Map<string, Array<{ opt: NormalizedOption; index: number }>>();
     const noGroup: Array<{ opt: NormalizedOption; index: number }> = [];
 
     filteredOptions.forEach((opt, index) => {

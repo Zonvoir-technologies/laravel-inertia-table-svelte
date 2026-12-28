@@ -26,7 +26,7 @@
 </script>
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { twMerge } from 'tailwind-merge';
   import { portal } from '../actions/portal.js';
   import { focusTrap } from '../actions/focusTrap.js';
@@ -137,7 +137,7 @@
         previousActiveElement =
           typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
         if (table) {
-          filtersApi.initDraft();
+          untrack(() => filtersApi.initDraft());
         }
         if (dialogRef) {
           dialogRef.focus();
@@ -147,7 +147,7 @@
       } else if (table && (activeFiltersKey !== lastActiveFiltersKey || !isDirty)) {
         lastActiveFiltersKey = activeFiltersKey;
         isDirty = false;
-        filtersApi.initDraft();
+        untrack(() => filtersApi.initDraft());
       }
       return () => {
         unlockPageScroll();

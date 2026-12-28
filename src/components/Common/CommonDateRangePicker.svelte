@@ -34,7 +34,6 @@
 </script>
 
 <script lang="ts">
-  import { SvelteDate } from 'svelte/reactivity';
   import { portal } from '../../actions/portal.js';
   import { useFloatingPopover } from '../../hooks/useFloatingPopover.svelte.js';
   import { useTableConfiguration, useTableDarkMode } from '../../config/tableConfig.svelte.js';
@@ -97,7 +96,9 @@
   };
 
   const getIsoWeekNumber = (date: Date): number => {
-    const target = new SvelteDate(date.valueOf());
+    // Use a plain Date inside $derived to avoid state_unsafe_mutation in Svelte 5.0.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const target = new Date(date.valueOf());
     const dayNr = (date.getDay() + 6) % 7;
     target.setDate(target.getDate() - dayNr + 3);
     const firstThursday = target.valueOf();

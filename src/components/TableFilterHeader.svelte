@@ -30,6 +30,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { twMerge } from 'tailwind-merge';
   import CommonButton from './Common/CommonButton.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
@@ -123,14 +124,14 @@
       isDirty = false;
       lastActiveFiltersKey = activeFiltersKey;
       if (table) {
-        filtersApi.initDraft();
+        untrack(() => filtersApi.initDraft());
       }
       return;
     }
     if (table && (activeFiltersKey !== lastActiveFiltersKey || !isDirty)) {
       lastActiveFiltersKey = activeFiltersKey;
       isDirty = false;
-      filtersApi.initDraft();
+      untrack(() => filtersApi.initDraft());
     }
   });
 

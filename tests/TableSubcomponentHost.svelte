@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createRawSnippet } from 'svelte';
   import Table, { type TableProps } from '../src/components/Table.svelte';
   import TableActions from '../src/components/TableActions.svelte';
   import TableBulkActions from '../src/components/TableBulkActions.svelte';
@@ -49,6 +50,24 @@
   } = $props();
 
   let drawerOpen = $state(true);
+
+  const roleFilterSlot = createRawSnippet<[CustomFilterSlotProps]>((getProps) => ({
+    render: () => {
+      onSlotCaptured?.(getProps());
+      return '<div data-testid="custom-drawer-slot">Custom Role Drawer</div>';
+    },
+  }));
+
+  const statusFilterSlot = createRawSnippet<[CustomFilterSlotProps]>(() => ({
+    render: () => '<div class="custom-status-drawer">Custom Status Drawer Slot Content</div>',
+  }));
+
+  const headerRoleSlot = createRawSnippet<[CustomFilterSlotProps]>((getProps) => ({
+    render: () => {
+      onSlotCaptured?.(getProps());
+      return '<div data-testid="custom-header-slot">Custom Role Popover</div>';
+    },
+  }));
 </script>
 
 {#if mode === 'nested-actions' && tableData}
@@ -123,17 +142,3 @@
     }}
   />
 {/if}
-
-{#snippet roleFilterSlot(props: CustomFilterSlotProps)}
-  {(onSlotCaptured?.(props), '')}
-  <div data-testid="custom-drawer-slot">Custom Role Drawer</div>
-{/snippet}
-
-{#snippet statusFilterSlot(_props: CustomFilterSlotProps)}
-  <div class="custom-status-drawer">Custom Status Drawer Slot Content</div>
-{/snippet}
-
-{#snippet headerRoleSlot(props: CustomFilterSlotProps)}
-  {(onSlotCaptured?.(props), '')}
-  <div data-testid="custom-header-slot">Custom Role Popover</div>
-{/snippet}

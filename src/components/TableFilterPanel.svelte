@@ -25,7 +25,7 @@
 </script>
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { twMerge } from 'tailwind-merge';
   import CommonButton from './Common/CommonButton.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
@@ -150,13 +150,13 @@
       isDirty = false;
       lastActiveFiltersKey = activeFiltersKey;
       if (table) {
-        filtersApi.initDraft();
+        untrack(() => filtersApi.initDraft());
       }
       void tick().then(updateAvailableHeight);
     } else if (table && (activeFiltersKey !== lastActiveFiltersKey || !isDirty)) {
       lastActiveFiltersKey = activeFiltersKey;
       isDirty = false;
-      filtersApi.initDraft();
+      untrack(() => filtersApi.initDraft());
     }
   });
 
