@@ -52,6 +52,7 @@
   import { SvelteMap } from 'svelte/reactivity';
   import { twMerge } from 'tailwind-merge';
   import { useTableDarkMode } from '../../config/tableConfig.svelte.js';
+  import { createId } from '../../helpers/createId.js';
 
   interface NormalizedOption {
     value: string | number | boolean;
@@ -158,7 +159,7 @@
     );
   });
 
-  const generatedId = $props.id();
+  const generatedId = createId('zt-select');
   const resolvedId = $derived(id ?? generatedId);
 
   const groupedOptions = $derived.by(() => {

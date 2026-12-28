@@ -34,6 +34,7 @@
   import type { ColumnEditor, ColumnEditorOption } from '../types/table.js';
   import { useTableConfiguration } from '../config/tableConfig.svelte.js';
   import { jsonRequestHeaders } from '../helpers/requestHeaders.js';
+  import { createId } from '../helpers/createId.js';
   import { safeImageUrl, sameOriginUrl } from '../helpers/safeUrl.js';
   import CommonDatepicker from './Common/CommonDatepicker.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
@@ -80,7 +81,7 @@
   }: EditableValueProps = $props();
 
   const tableConfig = $derived(useTableConfiguration());
-  const errorId = $props.id();
+  const errorId = createId('zt-edit-error');
 
   let saving = $state(false);
   let draft = $state<string | number>('');

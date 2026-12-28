@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { portal } from '../../actions/portal.js';
+  import { createId } from '../../helpers/createId.js';
   import {
     clamp,
     getTooltipCoordinates,
@@ -32,7 +33,7 @@
   let tooltipRef = $state<HTMLDivElement | null>(null);
   let positionStyleText = $state('');
   let frameId: number | null = null;
-  const tooltipId = $props.id();
+  const tooltipId = createId('zt-tooltip');
 
   const updatePosition = (): void => {
     if (!triggerRef || !tooltipRef) {
