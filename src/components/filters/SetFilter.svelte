@@ -35,6 +35,19 @@
         ? (rawVal[0] ?? '')
         : (rawVal ?? '');
   };
+
+  const handleSelectChange = (
+    val: SelectValue,
+    multiple: boolean,
+    comparator: string,
+    update: (next: FilterValue) => void,
+  ): void => {
+    if (!multiple && val === '') {
+      onChange?.({ comparator, value: '', active: true });
+    } else {
+      update(val as FilterValue);
+    }
+  };
 </script>
 
 <FilterWrapper
@@ -56,13 +69,7 @@
       ariaLabel={multiple ? 'Filter values' : 'Filter value'}
       placeholder={multiple ? 'Select values...' : 'Select a value'}
       {compact}
-      onChange={(val: SelectValue) => {
-        if (!multiple && val === '') {
-          onChange?.({ comparator, value: '', active: true });
-        } else {
-          update(val as FilterValue);
-        }
-      }}
+      onChange={(val) => handleSelectChange(val, multiple, comparator, update)}
     />
   {/snippet}
 </FilterWrapper>

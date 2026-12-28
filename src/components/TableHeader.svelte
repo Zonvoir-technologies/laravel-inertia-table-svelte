@@ -204,23 +204,6 @@
   };
 </script>
 
-{#snippet renderColumnLabel(column: TableColumn)}
-  {@const specificHeader =
-    headerRenderers?.[column.attribute] ??
-    headerRenderers?.[`header(${column.attribute})`]}
-  {#if specificHeader}
-    {@render specificHeader({ column })}
-  {:else if renderHeader}
-    {@render renderHeader({ column })}
-  {:else if column.tooltip}
-    <CommonTooltip text={column.tooltip}>
-      <span class="min-w-0 truncate text-sm">{column.label}</span>
-    </CommonTooltip>
-  {:else}
-    <span class="min-w-0 truncate text-sm">{column.label}</span>
-  {/if}
-{/snippet}
-
 <thead class={[tableConfig.classes.thead, sticky ? 'sticky top-0 z-50' : 'relative z-50'].join(' ')}>
   <tr class={tableConfig.classes.headerRow}>
     {@render prefix?.()}
@@ -259,6 +242,9 @@
         onDrop={canReorder ? (e) => onDrop(e, column) : undefined}
         onDragEnd={canReorder ? onDragEnd : undefined}
       >
+        {@const specificHeader =
+          headerRenderers?.[column.attribute] ??
+          headerRenderers?.[`header(${column.attribute})`]}
         {#if isHeaderInteractive(column)}
           <TableHeaderDropdown
             {column}
@@ -270,11 +256,31 @@
             onStick={() => stickColumn(column)}
             onHide={() => hideColumn(column)}
           >
-            {@render renderColumnLabel(column)}
+            {#if specificHeader}
+              {@render specificHeader({ column })}
+            {:else if renderHeader}
+              {@render renderHeader({ column })}
+            {:else if column.tooltip}
+              <CommonTooltip text={column.tooltip}>
+                <span class="min-w-0 truncate text-sm">{column.label}</span>
+              </CommonTooltip>
+            {:else}
+              <span class="min-w-0 truncate text-sm">{column.label}</span>
+            {/if}
           </TableHeaderDropdown>
         {:else}
           <span class={[tableConfig.classes.headerButton, alignmentClass(column)].join(' ')}>
-            {@render renderColumnLabel(column)}
+            {#if specificHeader}
+              {@render specificHeader({ column })}
+            {:else if renderHeader}
+              {@render renderHeader({ column })}
+            {:else if column.tooltip}
+              <CommonTooltip text={column.tooltip}>
+                <span class="min-w-0 truncate text-sm">{column.label}</span>
+              </CommonTooltip>
+            {:else}
+              <span class="min-w-0 truncate text-sm">{column.label}</span>
+            {/if}
           </span>
         {/if}
       </TableCell>

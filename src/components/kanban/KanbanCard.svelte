@@ -320,26 +320,6 @@
   };
 </script>
 
-{#snippet movementAfter({ close }: { close: () => void })}
-  <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
-  <KanbanCardMovementMenu
-    destinations={availableDestinations}
-    canReorder={canReorder && card.allowed?.reorder !== false}
-    onMoveTo={(dest) => {
-      onMoveTo?.(dest);
-      close();
-    }}
-    onMoveUp={() => {
-      onMoveUp?.();
-      close();
-    }}
-    onMoveDown={() => {
-      onMoveDown?.();
-      close();
-    }}
-  />
-{/snippet}
-
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
   class={[
@@ -463,8 +443,29 @@
             dropdown
             triggerDataTest="card-move-trigger"
             scrollLockSelector=".zt-kanban-card-list"
-            renderAfter={hasMovementOptions ? movementAfter : undefined}
-          />
+          >
+            {#snippet renderAfter({ close })}
+              {#if hasMovementOptions}
+                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                <KanbanCardMovementMenu
+                  destinations={availableDestinations}
+                  canReorder={canReorder && card.allowed?.reorder !== false}
+                  onMoveTo={(dest) => {
+                    onMoveTo?.(dest);
+                    close();
+                  }}
+                  onMoveUp={() => {
+                    onMoveUp?.();
+                    close();
+                  }}
+                  onMoveDown={() => {
+                    onMoveDown?.();
+                    close();
+                  }}
+                />
+              {/if}
+            {/snippet}
+          </TableActions>
         {:else if hasMovementOptions}
           <CommonDropdown
             ariaLabel={tableConfig.labels.moveCard ?? 'Move card'}

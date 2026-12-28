@@ -364,6 +364,8 @@
     });
   });
 
+  const slotTable = $derived(tableWithHelpers as ExtensibleTable & { resetAllFilters: () => void });
+
   const getFilterSlot = (key: string) => {
     return (
       filterSlotsProp?.[`filter(${key})`] ??
@@ -484,9 +486,9 @@
                     value: resolvedModelValue[filter.key]?.value,
                     comparator: resolvedModelValue[filter.key]?.comparator,
                     draft: resolvedModelValue[filter.key],
-                    update: (val: FilterValue | FilterDraftState | null) => onCustomFilterUpdate(filter, val),
-                    setDisplayValue: (val: string) => setCustomDisplayValue(filter.key, val),
-                    table: tableWithHelpers as ExtensibleTable & { resetAllFilters: () => void },
+                    update: (val) => onCustomFilterUpdate(filter, val),
+                    setDisplayValue: (val) => setCustomDisplayValue(filter.key, val),
+                    table: slotTable,
                     close,
                   })}
                 {:else}

@@ -251,6 +251,20 @@
     close();
   };
 
+  const handleSlotUpdate = (filter: FilterDefinition, rawVal: FilterValue | FilterDraftState | null): void => {
+    if (rawVal === null || rawVal === undefined || rawVal === '') {
+      updateFilterValue(filter.key, null);
+    } else if (typeof rawVal === 'object' && !Array.isArray(rawVal) && 'value' in rawVal) {
+      updateFilterValue(filter.key, rawVal);
+    } else {
+      const defaultComp = filter.default?.comparator || filter.comparators[0]?.key || 'equals';
+      const currentComp = resolvedModelValue[filter.key]?.comparator || defaultComp;
+      updateFilterValue(filter.key, { comparator: currentComp, value: rawVal });
+    }
+  };
+
+  const slotTable = $derived((table ?? { resetAllFilters: handleReset }) as ExtensibleTable & { resetAllFilters: () => void });
+
   const getFilterSlot = (key: string) => {
     return (
       filterSlotsProp?.[`filter(${key})`] ??
@@ -312,19 +326,9 @@
                   value: resolvedModelValue[filter.key]?.value,
                   comparator: resolvedModelValue[filter.key]?.comparator,
                   draft: resolvedModelValue[filter.key],
-                  update: (rawVal: FilterValue | FilterDraftState | null) => {
-                    if (rawVal === null || rawVal === undefined || rawVal === '') {
-                      updateFilterValue(filter.key, null);
-                    } else if (typeof rawVal === 'object' && !Array.isArray(rawVal) && 'value' in rawVal) {
-                      updateFilterValue(filter.key, rawVal);
-                    } else {
-                      const defaultComp = filter.default?.comparator || filter.comparators[0]?.key || 'equals';
-                      const currentComp = resolvedModelValue[filter.key]?.comparator || defaultComp;
-                      updateFilterValue(filter.key, { comparator: currentComp, value: rawVal });
-                    }
-                  },
+                  update: (rawVal) => handleSlotUpdate(filter, rawVal),
                   setDisplayValue: () => undefined,
-                  table: (table ?? { resetAllFilters: handleReset }) as ExtensibleTable & { resetAllFilters: () => void },
+                  table: slotTable,
                   close,
                 })}
               </div>
