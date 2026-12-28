@@ -24,7 +24,7 @@
 </script>
 
 <script lang="ts">
-  import { dispatchCustomAction, useCustomActionHandler, useTableContext } from '../hooks/useTableContext.svelte.js';
+  import { dispatchCustomAction, useCustomActionHandler, useTableContextStore } from '../hooks/useTableContext.svelte.js';
   import { executeTableAction, usesBrowserNavigation } from '../hooks/useActions.svelte.js';
   import type { ButtonVariants } from '../types/table.js';
   import { safeNavigationUrl } from '../helpers/safeUrl.js';
@@ -50,7 +50,9 @@
   }: TableActionsProps = $props();
 
   const customActionHandler = useCustomActionHandler();
-  const injectedTable = $derived(useTableContext());
+  // Read context synchronously during component init so Svelte 5.0 can resolve it.
+  const injectedTableStore = useTableContextStore();
+  const injectedTable = $derived(injectedTableStore ? injectedTableStore.value : null);
   const tableConfig = $derived(useTableConfiguration());
 
   let loadingAction = $state<string | null>(null);

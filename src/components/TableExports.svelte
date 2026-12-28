@@ -32,7 +32,7 @@
 <script lang="ts">
   import { router } from '@inertiajs/svelte';
   import type { TableDefinition, TableMeta, TableMetaValue } from '../types/table.js';
-  import { useTableContext } from '../hooks/useTableContext.svelte.js';
+  import { useTableContextStore } from '../hooks/useTableContext.svelte.js';
   import { xsrfHeaders } from '../helpers/requestHeaders.js';
   import { sameOriginUrl } from '../helpers/safeUrl.js';
   import CommonButton from './Common/CommonButton.svelte';
@@ -120,7 +120,9 @@
   }: TableExportsProps = $props();
 
   const tableConfig = $derived(useTableConfiguration());
-  const currentTable = $derived(useTableContext());
+  // Read context synchronously during component init so Svelte 5.0 can resolve it.
+  const currentTableStore = useTableContextStore();
+  const currentTable = $derived(currentTableStore ? currentTableStore.value : null);
 
   let loadingExport = $state<string | null>(null);
   let exportAlertOpen = $state(false);

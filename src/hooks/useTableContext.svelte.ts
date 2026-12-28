@@ -24,13 +24,19 @@ export function provideTableContext<T extends TableRow>(table: () => TableDefini
   });
 }
 
-export const useTableContext = (): TableContextValue | null => {
+export type TableContextStore = { readonly value: TableContextValue };
+
+export const useTableContextStore = (): TableContextStore | null => {
   try {
-    const store = getContext<{ readonly value: TableContextValue } | undefined>(TABLE_CONTEXT_KEY);
-    return store ? store.value : null;
+    return getContext<TableContextStore | undefined>(TABLE_CONTEXT_KEY) ?? null;
   } catch {
     return null;
   }
+};
+
+export const useTableContext = (): TableContextValue | null => {
+  const store = useTableContextStore();
+  return store ? store.value : null;
 };
 
 export type NestedCustomActionHandler = (
