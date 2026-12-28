@@ -22,7 +22,12 @@
     renderCard?: Snippet<[KanbanCardSlotProps]>;
     renderEmpty?: Snippet<[{ column: KanbanColumnPayload; emptyState: TableEmptyState }]>;
     renderFooter?: Snippet<[{ column: KanbanColumnPayload }]>;
-    onCardMove?: (payload: { cardId: string | number; fromColumn: string; toColumn: string; card?: KanbanCardPayload }) => void;
+    onCardMove?: (payload: {
+      cardId: string | number;
+      fromColumn: string;
+      toColumn: string;
+      card?: KanbanCardPayload;
+    }) => void;
     onCardReorder?: (payload: { column: string; ids: Array<string | number> }) => void;
     onCardClick?: (payload: KanbanCardClickPayload) => void;
     onCardColumnClick?: (payload: KanbanCardColumnClickPayload) => void;
@@ -60,7 +65,9 @@
   import CommonIcon from '../Common/CommonIcon.svelte';
 
   function currentUrl(): string {
-    return typeof window === 'undefined' ? '/' : `${window.location.pathname}${window.location.search}`;
+    return typeof window === 'undefined'
+      ? '/'
+      : `${window.location.pathname}${window.location.search}`;
   }
 
   let {
@@ -97,7 +104,10 @@
   });
 
   const kanbanDatasetKey = $derived.by(() => {
-    const url = new URL(currentUrl(), typeof window === 'undefined' ? 'http://localhost' : window.location.origin);
+    const url = new URL(
+      currentUrl(),
+      typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
+    );
     const columnsQueryBase = kanban.queryString?.columns ?? 'kanban[columns]';
     for (const key of [...url.searchParams.keys()]) {
       if (key.startsWith(`${columnsQueryBase}[`)) url.searchParams.delete(key);
@@ -155,7 +165,10 @@
     activeColumnLoad = payload;
     setColumnLoading(payload.column, true);
 
-    const url = new URL(currentUrl(), typeof window === 'undefined' ? 'http://localhost' : window.location.origin);
+    const url = new URL(
+      currentUrl(),
+      typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
+    );
     const columnsQueryBase = kanban.queryString?.columns ?? 'kanban[columns]';
     url.searchParams.set(`${columnsQueryBase}[${payload.column}][page]`, String(payload.page));
 
@@ -192,13 +205,14 @@
   const kanbanApi = useKanban(
     () => kanban,
     () => ({
+      labels: tableConfig.labels,
       table: resolvedTable,
       useInertia: autoVisit,
       dataKey: kanbanDatasetKey,
       onCardMoved: (payload) => onCardMove?.(payload),
       onCardReordered: (payload) => onCardReorder?.(payload),
       onColumnsReordered: (columnKeys) => onColumnReorder?.(columnKeys),
-      onStateCommitted: (committedColumns) => queueHistorySync(committedColumns),
+      onHistorySnapshot: (committedColumns) => queueHistorySync(committedColumns),
       onLoadMore: (payload) => handleLoadMore(payload),
       onError: (error) => onError?.(error),
     }),
@@ -215,8 +229,10 @@
     kanbanApi.isValidDestination(card, destKey);
   const updateCard: UseKanbanReturn['updateCard'] = (...args) => kanbanApi.updateCard(...args);
   const moveCard: UseKanbanReturn['moveCard'] = (...args) => kanbanApi.moveCard(...args);
-  const reorderCards: UseKanbanReturn['reorderCards'] = (...args) => kanbanApi.reorderCards(...args);
-  const reorderColumns: UseKanbanReturn['reorderColumns'] = (...args) => kanbanApi.reorderColumns(...args);
+  const reorderCards: UseKanbanReturn['reorderCards'] = (...args) =>
+    kanbanApi.reorderCards(...args);
+  const reorderColumns: UseKanbanReturn['reorderColumns'] = (...args) =>
+    kanbanApi.reorderColumns(...args);
   const appendCards: UseKanbanReturn['appendCards'] = (...args) => kanbanApi.appendCards(...args);
   const loadMore: UseKanbanReturn['loadMore'] = (...args) => kanbanApi.loadMore(...args);
   const clearError: UseKanbanReturn['clearError'] = () => kanbanApi.clearError();
@@ -256,8 +272,7 @@
       return;
     }
 
-    const configuredUrl =
-      typeof payload.url === 'string' ? { url: payload.url } : payload.url;
+    const configuredUrl = typeof payload.url === 'string' ? { url: payload.url } : payload.url;
 
     const safeUrl = safeNavigationUrl(configuredUrl?.url);
     if (!configuredUrl || !safeUrl || configuredUrl.disabled || configuredUrl.hidden) {
@@ -308,7 +323,11 @@
     activeDragColumnKey = null;
   };
 
-  const computeInsertIndex = (fromIndex: number, targetIndex: number, position: 'left' | 'right'): number => {
+  const computeInsertIndex = (
+    fromIndex: number,
+    targetIndex: number,
+    position: 'left' | 'right',
+  ): number => {
     if (position === 'right' && fromIndex > targetIndex) return targetIndex + 1;
     if (position === 'left' && fromIndex < targetIndex) return targetIndex - 1;
     return targetIndex;
@@ -375,7 +394,7 @@
         aria-label={tableConfig.labels.dismissError}
         onclick={handleDismissError}
       >
-        Dismiss
+        {tableConfig.labels.dismiss}
       </button>
     </div>
   {/if}
@@ -383,7 +402,7 @@
   <div
     class={tableConfig.classes.kanbanBoard}
     role="region"
-    aria-label="Kanban board"
+    aria-label={tableConfig.labels.kanbanBoardLabel}
     data-test="kanban-board-columns"
   >
     {#each columns as column (column.key)}

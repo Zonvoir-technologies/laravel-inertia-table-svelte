@@ -125,23 +125,19 @@ export function useFloatingPosition(
     cancelPendingFrame();
   };
 
-  try {
-    $effect(() => {
-      const enabled = getOptions().enabled;
-      if (enabled) {
-        void updatePosition();
-        addPositionListeners();
-      } else {
-        removePositionListeners();
-      }
+  $effect(() => {
+    const enabled = getOptions().enabled;
+    if (enabled) {
+      void updatePosition();
+      addPositionListeners();
+    } else {
+      removePositionListeners();
+    }
 
-      return () => {
-        removePositionListeners();
-      };
-    });
-  } catch {
-    // Allow calling outside component effect root in unit tests.
-  }
+    return () => {
+      removePositionListeners();
+    };
+  });
 
   return {
     get positionStyle() {

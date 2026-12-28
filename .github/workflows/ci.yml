@@ -20,17 +20,17 @@ jobs:
         include:
           - svelte: latest
             inertia: '2'
-          - svelte: '5.0.0'
+          - svelte: '5.0.1'
             inertia: '2'
           - svelte: latest
             inertia: '3'
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.x'
           cache: 'npm'
@@ -39,11 +39,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - run: npm audit --audit-level=high
       - name: Install matrix peer versions
         if: matrix.svelte != 'latest' || matrix.inertia != '2'
         run: |
-          npm install --no-save "svelte@${{ matrix.svelte }}" "@inertiajs/svelte@^${{ matrix.inertia }}.0.0" || true
+          npm install --no-save --legacy-peer-deps "@inertiajs/core@^${{ matrix.inertia }}.0.0" "svelte@${{ matrix.svelte }}" "@inertiajs/svelte@^${{ matrix.inertia }}.0.0"
 
+      - run: |
+          node -e "const v=require('./node_modules/svelte/package.json').version; if ('${{ matrix.svelte }}' !== 'latest' && v !== '${{ matrix.svelte }}') process.exit(1)"
+          node -e "if (!require('./node_modules/@inertiajs/svelte/package.json').version.startsWith('${{ matrix.inertia }}.')) process.exit(1)"
       - name: Typecheck
         run: npm run typecheck
 
@@ -53,7 +57,6 @@ jobs:
       - name: Check formatting
         if: matrix.svelte == 'latest' && matrix.inertia == '2'
         run: npm run format:check
-        continue-on-error: true
 
       - name: Run Vitest tests
         run: npm run test
@@ -67,7 +70,11 @@ jobs:
           test -f dist/index.d.ts || { echo "Missing dist/index.d.ts"; exit 1; }
 
       - name: Packaging dry-run
-        run: npm pack --dry-run
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir packed
+          tar -xzf "$RUNNER_TEMP"/*.tgz -C packed
+          node tests/packed.mjs
 
   release-readiness:
     name: Release Readiness
@@ -76,7 +83,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Verify LICENSE file exists
         run: |

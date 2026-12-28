@@ -17,7 +17,10 @@
     props: TProps;
   }
 
-  export type ExportExecutionPayload = { export: TableExport; response?: Response | ExportInertiaPage | null };
+  export type ExportExecutionPayload = {
+    export: TableExport;
+    response?: Response | ExportInertiaPage | null;
+  };
   export type ExportErrorPayload = { export: TableExport; message: string };
 
   export interface TableExportsProps {
@@ -47,7 +50,8 @@
     state: TableState;
     data: NonNullable<TableExport['data']>;
   };
-  type FormFieldSerializable = TableMetaValue | TableState | TableRowKey[] | TableMeta | NonNullable<TableExport['data']>;
+  type FormFieldSerializable =
+    TableMetaValue | TableState | TableRowKey[] | TableMeta | NonNullable<TableExport['data']>;
 
   const appendFormData = (formData: FormData, name: string, value: FormFieldSerializable): void => {
     if (value === null || typeof value === 'undefined') {
@@ -55,13 +59,16 @@
     }
 
     if (Array.isArray(value)) {
-      value.forEach((item: FormFieldSerializable, index: number): void => appendFormData(formData, `${name}[${index}]`, item));
+      value.forEach((item: FormFieldSerializable, index: number): void =>
+        appendFormData(formData, `${name}[${index}]`, item),
+      );
       return;
     }
 
     if (typeof value === 'object') {
-      Object.entries(value as Record<string, FormFieldSerializable>).forEach(([key, item]: [string, FormFieldSerializable]): void =>
-        appendFormData(formData, `${name}[${key}]`, item),
+      Object.entries(value as Record<string, FormFieldSerializable>).forEach(
+        ([key, item]: [string, FormFieldSerializable]): void =>
+          appendFormData(formData, `${name}[${key}]`, item),
       );
       return;
     }
@@ -72,14 +79,17 @@
   const exportFormData = (payload: ExportRequestPayload): FormData => {
     const formData: FormData = new FormData();
 
-    Object.entries(payload).forEach(([key, value]: [string, FormFieldSerializable]): void => appendFormData(formData, key, value));
+    Object.entries(payload).forEach(([key, value]: [string, FormFieldSerializable]): void =>
+      appendFormData(formData, key, value),
+    );
 
     return formData;
   };
 
   const filenameFromResponse = (response: Response, fallback: string): string => {
     const disposition: string | null = response.headers.get('content-disposition');
-    const match: RegExpMatchArray | null = disposition?.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i) ?? null;
+    const match: RegExpMatchArray | null =
+      disposition?.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i) ?? null;
 
     if (!match?.[1]) {
       return fallback;
@@ -105,11 +115,11 @@
   };
 
   const exportAlertPayloadFromPage = (page: ExportInertiaPage): ExportAlertPayload | null =>
-    page.props.flash?.table_export_dialog
-    ?? page.props.flash?.table_export
-    ?? page.props.table_export_dialog
-    ?? page.props.table_export
-    ?? null;
+    page.props.flash?.table_export_dialog ??
+    page.props.flash?.table_export ??
+    page.props.table_export_dialog ??
+    page.props.table_export ??
+    null;
 
   let {
     exports: exportsProp,
@@ -125,21 +135,29 @@
   const currentTable = $derived(currentTableStore ? currentTableStore.value : null);
 
   let loadingExport = $state<string | null>(null);
+  let exportAlertFailed = $state(false);
   let exportAlertOpen = $state(false);
   let exportAlertTitle = $state('');
   let exportAlertMessage = $state('');
 
-  const visibleExports = $derived(exportsProp.filter((exportAction: TableExport): boolean => !exportAction.hidden));
+  const visibleExports = $derived(
+    exportsProp.filter((exportAction: TableExport): boolean => !exportAction.hidden),
+  );
 
   const exportEndpoint = (exportAction: TableExport): string | null => {
     if (exportAction.endpoint) {
       return exportAction.endpoint;
     }
 
-    return typeof currentTable?.meta.exportEndpoint === 'string' ? currentTable.meta.exportEndpoint : null;
+    return typeof currentTable?.meta.exportEndpoint === 'string'
+      ? currentTable.meta.exportEndpoint
+      : null;
   };
 
-  const exportPayload = (table: TableDefinition, exportAction: TableExport): ExportRequestPayload => ({
+  const exportPayload = (
+    table: TableDefinition,
+    exportAction: TableExport,
+  ): ExportRequestPayload => ({
     table: table.meta.table,
     export: exportAction.key,
     keys: selectedKeys,
@@ -148,6 +166,7 @@
   });
 
   const showExportAlert = (payload: ExportAlertPayload | null = null): void => {
+    exportAlertFailed = false;
     exportAlertTitle =
       typeof payload?.title === 'string' && payload.title.trim() !== ''
         ? payload.title
@@ -160,6 +179,7 @@
   };
 
   const showExportError = (message: string): void => {
+    exportAlertFailed = true;
     exportAlertTitle = tableConfig.labels.exportFailed;
     exportAlertMessage = message;
     exportAlertOpen = true;
@@ -169,9 +189,9 @@
     Boolean(exportAction.queued) || exportAction.asDownload === false;
 
   const isDisabled = (exportAction: TableExport): boolean =>
-    Boolean(exportAction.disabled)
-    || loadingExport === exportAction.key
-    || (Boolean(exportAction.limitToSelectedRows) && selectedKeys.length === 0);
+    Boolean(exportAction.disabled) ||
+    loadingExport === exportAction.key ||
+    (Boolean(exportAction.limitToSelectedRows) && selectedKeys.length === 0);
 
   const submitDownload = async (exportAction: TableExport): Promise<void> => {
     if (typeof document === 'undefined' || !currentTable) {
@@ -206,7 +226,10 @@
         throw new Error(`Export failed with status ${response.status}.`);
       }
 
-      downloadBlob(await response.blob(), filenameFromResponse(response, `${exportAction.key}.xlsx`));
+      downloadBlob(
+        await response.blob(),
+        filenameFromResponse(response, `${exportAction.key}.xlsx`),
+      );
       onExecuted?.({ export: exportAction });
     } catch (error) {
       const message = error instanceof Error ? error.message : tableConfig.labels.exportFailed;
@@ -247,23 +270,29 @@
     loadingExport = exportAction.key;
     router.visit(endpoint, {
       method: 'post',
-      data: exportPayload(table, exportAction) as unknown as Parameters<typeof router.visit>[1] extends { data?: infer D } ? D : never,
+      data: exportPayload(table, exportAction) as unknown as Parameters<
+        typeof router.visit
+      >[1] extends { data?: infer D }
+        ? D
+        : never,
       preserveScroll: true,
       preserveState: shouldShowProcessingAlert(exportAction),
       onSuccess: (page): void => {
+        onExecuted?.({ export: exportAction });
         if (shouldShowProcessingAlert(exportAction)) {
           showExportAlert(exportAlertPayloadFromPage(page as unknown as ExportInertiaPage));
         }
       },
       onError: (errors: Record<string, string | string[]>): void => {
         const first = Object.values(errors)[0];
-        const message = Array.isArray(first) ? String(first[0] ?? tableConfig.labels.exportFailed) : (first ?? tableConfig.labels.exportFailed);
+        const message = Array.isArray(first)
+          ? String(first[0] ?? tableConfig.labels.exportFailed)
+          : (first ?? tableConfig.labels.exportFailed);
         showExportError(message);
         onError?.({ export: exportAction, message });
       },
       onFinish: (): void => {
         loadingExport = null;
-        onExecuted?.({ export: exportAction });
       },
     });
   };
@@ -310,7 +339,9 @@
 {/if}
 
 <CommonAlert
-  bind:open={exportAlertOpen}
+  open={exportAlertOpen}
+  onOpenChange={(value) => (exportAlertOpen = value)}
+  icon={exportAlertFailed ? 'heroicons:exclamation-circle' : 'heroicons:check-circle'}
   title={exportAlertTitle || tableConfig.labels.exportStarted}
   message={exportAlertMessage || tableConfig.labels.exportProcessing}
   buttonLabel={tableConfig.labels.ok}

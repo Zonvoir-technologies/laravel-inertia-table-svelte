@@ -14,7 +14,10 @@ const resolveTarget = (target: PortalTarget): HTMLElement | null => {
   return target;
 };
 
-export function portal(node: HTMLElement, target: PortalTarget = 'body'): ActionReturn<PortalTarget> {
+export function portal(
+  node: HTMLElement,
+  target: PortalTarget = 'body',
+): ActionReturn<PortalTarget> {
   let placeholder: Comment | null = null;
 
   const move = (nextTarget: PortalTarget): void => {

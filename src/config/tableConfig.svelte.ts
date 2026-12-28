@@ -11,6 +11,36 @@ export type TableIconProps = {
 export type TableIcon = string | Component<TableIconProps>;
 
 export type TableLabels = {
+  updateFailed: string;
+  dismiss: string;
+  tableFilters: string;
+  previousMonth: string;
+  nextMonth: string;
+  filterNull: string;
+  filterYes: string;
+  filterNo: string;
+  movingCard: (card: string, destination: string) => string;
+  cardMoved: (card: string, destination: string) => string;
+  moveFailed: (value: string) => string;
+  reorderingCards: (value: string) => string;
+  cardsReordered: (value: string) => string;
+  reorderFailed: (value: string) => string;
+  columnsReordered: () => string;
+  saveOrderFailed: (value: string) => string;
+  loadingColumnCards: (value: string) => string;
+  clearDate: string;
+  clearDateRange: string;
+  selectMonth: string;
+  selectYear: string;
+  hourLabel: string;
+  minuteLabel: string;
+  toggleFiltersLabel: string;
+  kanbanBoardLabel: string;
+  selectDateRange: string;
+  selectValueLabel: string;
+  emptyOptionsLabel: string;
+  locale: string;
+
   actions: string;
   ascending: string;
   clear: string;
@@ -274,6 +304,7 @@ export type TableDarkMode = {
 export type ResolvedTableDarkMode = Omit<TableDarkMode, 'mode'> & { mode: TableColorMode };
 
 export type TableConfiguration = {
+  locale?: string;
   icons?: Partial<TableIcons>;
   classes?: Partial<TableClasses>;
   labels?: Partial<TableLabels>;
@@ -332,33 +363,42 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     root: 'zt-table flex max-w-full items-stretch border border-slate-200 bg-white shadow-sm rounded-md',
     rootDark: '',
     toolbar: 'zt-table-toolbar relative border-b border-slate-100 px-4 py-4',
-    toolbarContent: 'zt-table-toolbar-content flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
+    toolbarContent:
+      'zt-table-toolbar-content flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
     toolbarSearch: 'flex min-w-0 flex-1 flex-wrap items-center gap-3',
     toolbarActions: 'flex flex-wrap items-center gap-2 sm:w-auto',
     search: 'zt-table-search relative block w-full sm:max-w-sm',
-    searchInput: 'zt-table-search-input h-9 w-full rounded-md border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20 transition-colors',
+    searchInput:
+      'zt-table-search-input h-9 w-full rounded-md border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20 transition-colors',
     scroll: 'zt-table-scroll w-full overflow-x-auto overscroll-x-contain',
     table: 'zt-table-element w-full min-w-full table-auto border-separate border-spacing-0',
     thead: 'zt-table-head',
     headerRow: 'zt-table-header-row',
     headerCell: 'zt-table-header-cell text-sm px-4 py-3 relative z-30 bg-slate-100 font-semibold',
-    headerButton: 'zt-table-header-button flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-semibold text-inherit',
-    headerMenu: 'absolute left-0 top-8 z-[100] w-40 overflow-hidden rounded-md border border-slate-200 bg-white py-1 text-sm font-normal text-slate-700 shadow-lg',
+    headerButton:
+      'zt-table-header-button flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-semibold text-inherit',
+    headerMenu:
+      'absolute left-0 top-8 z-[100] w-40 overflow-hidden rounded-md border border-slate-200 bg-white py-1 text-sm font-normal text-slate-700 shadow-lg',
     headerMenuItem: 'w-full flex items-center justify-start gap-2 px-2 text-left',
     tbody: 'zt-table-body',
     row: 'zt-table-row transition-colors group',
-    bodyCell: 'zt-table-cell zt-table-body-cell whitespace-nowrap border-b border-slate-100 bg-white px-4 py-3 text-sm text-slate-950 group-hover:bg-slate-50',
+    bodyCell:
+      'zt-table-cell zt-table-body-cell whitespace-nowrap border-b border-slate-100 bg-white px-4 py-3 text-sm text-slate-950 group-hover:bg-slate-50',
     stickyCell: 'sticky shadow-[1px_0_0_0_rgb(226_232_240)]',
     cellLink: 'zt-table-cell-link text-inherit underline-offset-2 hover:underline',
-    selectionHeader: 'zt-table-select-header w-12 box-content border-slate-100 bg-slate-100 px-4 py-3 text-left',
-    selectionCell: 'zt-table-select-cell w-12 border-b border-slate-100 px-4 py-3 group-hover:bg-slate-50',
+    selectionHeader:
+      'zt-table-select-header w-12 box-content border-slate-100 bg-slate-100 px-4 py-3 text-left',
+    selectionCell:
+      'zt-table-select-cell w-12 border-b border-slate-100 px-4 py-3 group-hover:bg-slate-50',
     bulkActions: 'zt-table-bulk-actions',
     actions: 'zt-table-actions flex items-center justify-end gap-1.5',
-    actionMenuItem: 'flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50',
+    actionMenuItem:
+      'flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50',
     exportMenuItem: 'w-full flex items-center justify-start gap-2 px-2 text-left',
     paginationContainer: 'zt-table-pagination-container border-t border-slate-100 px-4 py-3',
     pagination: 'flex items-center justify-between gap-3 text-sm text-slate-700',
-    paginationButton: 'cursor-pointer inline-flex h-[1.875rem] min-w-[1.875rem] items-center justify-center rounded-lg border border-slate-200 px-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40',
+    paginationButton:
+      'cursor-pointer inline-flex h-[1.875rem] min-w-[1.875rem] items-center justify-center rounded-lg border border-slate-200 px-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40',
     emptyCell: 'border-b border-slate-100 px-4 py-8 text-center text-sm text-slate-500',
     emptyContent: 'mx-auto flex max-w-md flex-col items-center gap-3',
     emptyIcon: 'h-8 w-8 text-slate-400',
@@ -368,8 +408,10 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     errorContent: 'mx-auto flex max-w-md flex-col items-center gap-3',
     dropdownHeader: 'border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-950',
     dropdownSearchWrapper: 'border-b border-slate-100 p-2',
-    dropdownSearchInput: 'h-8 w-full rounded border border-slate-100 px-2 text-sm text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20 transition-colors',
-    dropdownItem: 'flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm text-slate-950 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none',
+    dropdownSearchInput:
+      'h-8 w-full rounded border border-slate-100 px-2 text-sm text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20 transition-colors',
+    dropdownItem:
+      'flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm text-slate-950 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none',
     dropdownEmpty: 'px-3 py-4 text-sm text-slate-500',
 
     // Filter classes
@@ -389,37 +431,80 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     activeFilterTag: '',
 
     // Reordering classes
-    dragHandle: 'mr-1.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 pointer-events-none',
-    reorderResetButton: 'w-full rounded px-2 py-1 text-center text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors',
-    reorderableHeaderCell: 'relative transition-all duration-150 cursor-grab active:cursor-grabbing select-none',
+    dragHandle:
+      'mr-1.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 pointer-events-none',
+    reorderResetButton:
+      'w-full rounded px-2 py-1 text-center text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors',
+    reorderableHeaderCell:
+      'relative transition-all duration-150 cursor-grab active:cursor-grabbing select-none',
     reorderDraggingHeaderCell: 'opacity-40 bg-slate-100 dark:bg-slate-800',
     reorderDropTargetLeft: 'border-l-4 border-slate-500',
     reorderDropTargetRight: 'border-r-4 border-slate-500',
-    reorderDropdownItem: 'relative cursor-grab active:cursor-grabbing select-none transition-colors duration-150',
+    reorderDropdownItem:
+      'relative cursor-grab active:cursor-grabbing select-none transition-colors duration-150',
     reorderDropTargetTop: 'border-t-2 border-slate-500',
     reorderDropTargetBottom: 'border-b-2 border-slate-500',
 
     // Kanban classes
-    kanbanBoard: 'zt-kanban-board flex w-full gap-4 overflow-x-auto pb-4 pt-1 items-stretch overscroll-x-contain',
-    kanbanColumn: 'zt-kanban-column flex min-w-80 flex-1 flex-col rounded-lg border border-slate-200 bg-slate-100 transition-colors',
+    kanbanBoard:
+      'zt-kanban-board flex w-full gap-4 overflow-x-auto pb-4 pt-1 items-stretch overscroll-x-contain',
+    kanbanColumn:
+      'zt-kanban-column flex min-w-80 flex-1 flex-col rounded-lg border border-slate-200 bg-slate-100 transition-colors',
     kanbanColumnDragging: 'opacity-50 ring-2 ring-[var(--zt-primary,#64748b)]',
-    kanbanColumnHeader: 'zt-kanban-column-header flex items-center justify-between px-3 py-2.5 font-semibold text-sm text-slate-800 border-b border-slate-200/60',
+    kanbanColumnHeader:
+      'zt-kanban-column-header flex items-center justify-between px-3 py-2.5 font-semibold text-sm text-slate-800 border-b border-slate-200/60',
     kanbanColumnTitle: 'flex items-center gap-2 truncate',
-    kanbanColumnCount: 'inline-flex items-center justify-center px-2 py-0.5 text-xs font-medium rounded-full bg-slate-200 text-slate-700',
-    kanbanCardList: 'zt-kanban-card-list flex min-h-[120px] flex-1 flex-col gap-2 p-2 max-h-[calc(100vh-280px)] overflow-y-auto overscroll-y-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+    kanbanColumnCount:
+      'inline-flex items-center justify-center px-2 py-0.5 text-xs font-medium rounded-full bg-slate-200 text-slate-700',
+    kanbanCardList:
+      'zt-kanban-card-list flex min-h-[120px] flex-1 flex-col gap-2 p-2 max-h-[calc(100vh-280px)] overflow-y-auto overscroll-y-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
     kanbanCardListDropTarget: 'bg-slate-200/60 rounded-md ring-2 ring-dashed ring-slate-400',
-    kanbanCard: 'zt-kanban-card group relative flex flex-col rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition-colors duration-150 hover:border-slate-300 hover:shadow',
+    kanbanCard:
+      'zt-kanban-card group relative flex flex-col rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition-colors duration-150 hover:border-slate-300 hover:shadow',
     kanbanCardDragging: 'opacity-40 scale-95 shadow-lg',
     kanbanCardDropTop: 'border-t-2 border-[var(--zt-primary,#64748b)]',
     kanbanCardDropBottom: 'border-b-2 border-[var(--zt-primary,#64748b)]',
-    kanbanEmptyState: 'zt-kanban-empty-state flex flex-col items-center justify-center p-6 text-center text-xs text-slate-400',
-    kanbanLoadMoreButton: 'w-full py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white/60 hover:bg-white rounded-md border border-slate-200 transition-colors cursor-pointer',
-    viewSwitcher: 'zt-view-switcher inline-flex h-9 items-center rounded-lg p-0.5 bg-slate-100 border border-slate-200',
-    viewSwitcherButton: 'inline-flex h-full items-center gap-1.5 px-3 text-[13px] font-medium rounded-md transition-colors cursor-pointer',
+    kanbanEmptyState:
+      'zt-kanban-empty-state flex flex-col items-center justify-center p-6 text-center text-xs text-slate-400',
+    kanbanLoadMoreButton:
+      'w-full py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white/60 hover:bg-white rounded-md border border-slate-200 transition-colors cursor-pointer',
+    viewSwitcher:
+      'zt-view-switcher inline-flex h-9 items-center rounded-lg p-0.5 bg-slate-100 border border-slate-200',
+    viewSwitcherButton:
+      'inline-flex h-full items-center gap-1.5 px-3 text-[13px] font-medium rounded-md transition-colors cursor-pointer',
     viewSwitcherButtonActive: 'bg-white text-slate-900 shadow-xs',
     viewSwitcherButtonInactive: 'text-slate-600 hover:text-slate-900',
   },
   labels: {
+    updateFailed: 'Unable to update this value.',
+    dismiss: 'Dismiss',
+    tableFilters: 'Table filters',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    filterNull: 'Null',
+    filterYes: 'Yes',
+    filterNo: 'No',
+    movingCard: (card, destination) => `Moving card "${card}" to ${destination}...`,
+    cardMoved: (card, destination) => `Card "${card}" moved to ${destination}`,
+    moveFailed: (value) => `Failed to move card: ${value}`,
+    reorderingCards: (value) => `Reordering cards in ${value}...`,
+    cardsReordered: (value) => `Cards reordered in ${value}`,
+    reorderFailed: (value) => `Failed to reorder cards: ${value}`,
+    columnsReordered: () => 'Reordered columns',
+    saveOrderFailed: (value) => `Failed to save column order: ${value}`,
+    loadingColumnCards: (value) => `Loading more cards for ${value}...`,
+    clearDate: 'Clear date',
+    clearDateRange: 'Clear date range',
+    selectMonth: 'Select month',
+    selectYear: 'Select year',
+    hourLabel: 'Hour',
+    minuteLabel: 'Minute',
+    toggleFiltersLabel: 'Toggle table filters',
+    kanbanBoardLabel: 'Kanban board',
+    selectDateRange: 'Select date range...',
+    selectValueLabel: 'Select a value',
+    emptyOptionsLabel: 'No options found',
+    locale: 'en-US',
     actions: 'Actions',
     ascending: 'Ascending',
     clear: 'Clear',
@@ -463,7 +548,8 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
     search: 'Search...',
     selectAllRows: 'Select all rows',
     selectRow: 'Select row',
-    selectedRows: (count: number): string => (count === 1 ? '1 row selected' : `${count} rows selected`),
+    selectedRows: (count: number): string =>
+      count === 1 ? '1 row selected' : `${count} rows selected`,
     stick: 'Stick',
     toggleColumns: 'Toggle Columns',
     toggleColumnSearch: 'Search...',
@@ -546,11 +632,13 @@ export const defaultTableConfiguration: ResolvedTableConfiguration = {
 const defaultDarkTableClasses: Partial<TableClasses> = {
   rootDark: 'dark border-slate-800 bg-slate-950 text-slate-100 shadow-none',
   toolbar: 'dark:border-slate-800 dark:bg-slate-900',
-  searchInput: 'dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[var(--zt-primary,#94a3b8)] dark:focus:ring-2 dark:focus:ring-[var(--zt-primary,#94a3b8)]/20',
+  searchInput:
+    'dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[var(--zt-primary,#94a3b8)] dark:focus:ring-2 dark:focus:ring-[var(--zt-primary,#94a3b8)]/20',
   headerCell: 'dark:bg-slate-900 dark:text-slate-100',
   headerMenu: 'dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
   headerMenuItem: 'dark:text-slate-100 dark:hover:bg-slate-800',
-  bodyCell: 'dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:group-hover:bg-slate-900',
+  bodyCell:
+    'dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:group-hover:bg-slate-900',
   stickyCell: 'dark:shadow-[1px_0_0_0_rgb(30_41_59)]',
   selectionHeader: 'dark:border-slate-800 dark:bg-slate-900',
   selectionCell: 'dark:border-slate-800 dark:bg-slate-950 dark:group-hover:bg-slate-900',
@@ -564,7 +652,8 @@ const defaultDarkTableClasses: Partial<TableClasses> = {
   errorCell: 'dark:border-slate-800 dark:text-slate-400',
   dropdownHeader: 'dark:border-slate-800 dark:text-slate-100',
   dropdownSearchWrapper: 'dark:border-slate-800',
-  dropdownSearchInput: 'dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:outline-none dark:focus:border-[var(--zt-primary,#94a3b8)] dark:focus:ring-2 dark:focus:ring-[var(--zt-primary,#94a3b8)]/20',
+  dropdownSearchInput:
+    'dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:outline-none dark:focus:border-[var(--zt-primary,#94a3b8)] dark:focus:ring-2 dark:focus:ring-[var(--zt-primary,#94a3b8)]/20',
   dropdownItem: 'dark:text-slate-100 dark:hover:bg-slate-800 dark:focus:bg-slate-800',
   dropdownEmpty: 'dark:text-slate-400',
 
@@ -591,9 +680,11 @@ const defaultDarkTableClasses: Partial<TableClasses> = {
   kanbanColumnHeader: 'dark:text-slate-100 dark:border-slate-800',
   kanbanColumnCount: 'dark:bg-slate-800 dark:text-slate-200',
   kanbanCardListDropTarget: 'dark:bg-slate-800 dark:ring-slate-600',
-  kanbanCard: 'dark:bg-slate-950 dark:border-slate-800 dark:hover:border-slate-700 dark:hover:bg-slate-900',
+  kanbanCard:
+    'dark:bg-slate-950 dark:border-slate-800 dark:hover:border-slate-700 dark:hover:bg-slate-900',
   kanbanEmptyState: 'dark:text-slate-400',
-  kanbanLoadMoreButton: 'dark:text-slate-400 dark:hover:text-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800',
+  kanbanLoadMoreButton:
+    'dark:text-slate-400 dark:hover:text-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800',
   viewSwitcher: 'dark:bg-slate-800 dark:border-slate-700',
   viewSwitcherButtonActive: 'dark:bg-slate-700 dark:text-white',
   viewSwitcherButtonInactive: 'dark:text-slate-400 dark:hover:text-slate-200',
@@ -605,9 +696,15 @@ const uniqueClassTokens = (className: string): string =>
 const mergeClassValue = (...classNames: Array<string | undefined>): string =>
   uniqueClassTokens(twMerge(classNames.filter(Boolean).join(' ')));
 
-const mergeClasses = (baseClasses: TableClasses, overrideClasses: Partial<TableClasses> = {}): TableClasses => {
+const mergeClasses = (
+  baseClasses: TableClasses,
+  overrideClasses: Partial<TableClasses> = {},
+): TableClasses => {
   const classes: TableClasses = Object.fromEntries(
-    Object.entries(baseClasses).map(([key, value]: [string, string]): [string, string] => [key, uniqueClassTokens(value)])
+    Object.entries(baseClasses).map(([key, value]: [string, string]): [string, string] => [
+      key,
+      uniqueClassTokens(value),
+    ]),
   ) as TableClasses;
 
   Object.entries(overrideClasses).forEach(([key, value]: [string, string | undefined]): void => {
@@ -623,7 +720,7 @@ const mergeClasses = (baseClasses: TableClasses, overrideClasses: Partial<TableC
 
 const mergeDarkMode = (
   baseDarkMode: ResolvedTableDarkMode,
-  darkMode: TableConfiguration['darkMode']
+  darkMode: TableConfiguration['darkMode'],
 ): ResolvedTableDarkMode => {
   if (typeof darkMode === 'boolean') {
     return { ...baseDarkMode, enabled: darkMode, mode: darkMode ? 'dark' : 'light' };
@@ -649,19 +746,27 @@ const mergeIcons = (...iconSets: Array<Partial<TableIcons> | undefined>): TableI
   const icons = Object.assign({}, ...iconSets) as Record<string, TableIcon | null>;
 
   return Object.fromEntries(
-    Object.entries(icons).map(([key, icon]: [string, TableIcon | null]): [string, TableIcon | null] => [
-      key,
-      icon ?? null,
-    ])
+    Object.entries(icons).map(
+      ([key, icon]: [string, TableIcon | null]): [string, TableIcon | null] => [key, icon ?? null],
+    ),
   ) as TableIcons;
 };
 
-export const mergeConfiguration = (...configs: Array<TableConfiguration | undefined>): ResolvedTableConfiguration => {
+export const mergeConfiguration = (
+  ...configs: Array<TableConfiguration | undefined>
+): ResolvedTableConfiguration => {
   const resolved = configs.reduce(
-    (configuration: ResolvedTableConfiguration, config: TableConfiguration | undefined): ResolvedTableConfiguration => ({
+    (
+      configuration: ResolvedTableConfiguration,
+      config: TableConfiguration | undefined,
+    ): ResolvedTableConfiguration => ({
       icons: mergeIcons(configuration.icons, config?.icons),
       classes: mergeClasses(configuration.classes, config?.classes),
-      labels: Object.assign({}, configuration.labels, config?.labels ?? {}),
+      labels: {
+        ...configuration.labels,
+        ...config?.labels,
+        locale: config?.locale ?? config?.labels?.locale ?? configuration.labels.locale,
+      },
       darkMode: mergeDarkMode(configuration.darkMode, config?.darkMode),
     }),
     {
@@ -669,7 +774,7 @@ export const mergeConfiguration = (...configs: Array<TableConfiguration | undefi
       classes: { ...defaultTableConfiguration.classes },
       labels: { ...defaultTableConfiguration.labels },
       darkMode: { ...defaultTableConfiguration.darkMode },
-    }
+    },
   );
 
   return resolved.darkMode.enabled
@@ -681,7 +786,9 @@ let globalTableConfigState = $state<ResolvedTableConfiguration>(mergeConfigurati
 
 const TABLE_CONFIG_CONTEXT_KEY = Symbol('zonvoir-table-config');
 
-export const configureTable = (configuration: TableConfiguration = {}): ResolvedTableConfiguration => {
+export const configureTable = (
+  configuration: TableConfiguration = {},
+): ResolvedTableConfiguration => {
   globalTableConfigState = mergeConfiguration(globalTableConfigState, configuration);
   return globalTableConfigState;
 };
@@ -691,15 +798,16 @@ export const resetTableConfiguration = (): ResolvedTableConfiguration => {
   return globalTableConfigState;
 };
 
-export const resolveTableConfiguration = (configuration?: TableConfiguration): ResolvedTableConfiguration =>
-  mergeConfiguration(globalTableConfigState, configuration);
+export const resolveTableConfiguration = (
+  configuration?: TableConfiguration,
+): ResolvedTableConfiguration => mergeConfiguration(globalTableConfigState, configuration);
 
 export type TableConfigurationStore = {
   readonly value: ResolvedTableConfiguration;
 };
 
 export const provideTableConfiguration = (
-  configuration?: TableConfiguration | (() => TableConfiguration | undefined)
+  configuration?: TableConfiguration | (() => TableConfiguration | undefined),
 ): TableConfigurationStore => {
   let parentStore: TableConfigurationStore | undefined;
   try {
@@ -715,7 +823,9 @@ export const provideTableConfiguration = (
     get value(): ResolvedTableConfiguration {
       const override = getOverride();
       if (parentStore) {
-        return override === undefined ? parentStore.value : mergeConfiguration(parentStore.value, override);
+        return override === undefined
+          ? parentStore.value
+          : mergeConfiguration(parentStore.value, override);
       }
       return mergeConfiguration(globalTableConfigState, override);
     },
@@ -768,7 +878,12 @@ export const tableLabel = (
 
   const label =
     labels?.[key] ??
-    (defaultTableConfiguration.labels as Record<string, string | ((...a: Array<string | number | boolean>) => string)>)[key];
+    (
+      defaultTableConfiguration.labels as Record<
+        string,
+        string | ((...a: Array<string | number | boolean>) => string)
+      >
+    )[key];
   if (typeof label === 'function') {
     return (label as (...a: Array<string | number | boolean>) => string)(...args);
   }
@@ -819,7 +934,9 @@ export type UseTableDarkModeReturn = {
 };
 
 export const useTableDarkMode = (
-  configOverride?: { darkMode?: TableConfiguration['darkMode'] } | (() => { darkMode?: TableConfiguration['darkMode'] } | undefined)
+  configOverride?:
+    | { darkMode?: TableConfiguration['darkMode'] }
+    | (() => { darkMode?: TableConfiguration['darkMode'] } | undefined),
 ): UseTableDarkModeReturn => {
   let parentStore: TableConfigurationStore | undefined;
   try {

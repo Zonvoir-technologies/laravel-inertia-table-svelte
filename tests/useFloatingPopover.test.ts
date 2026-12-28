@@ -10,8 +10,16 @@ describe('useFloatingPopover hook', () => {
   let containerEl: HTMLElement;
 
   beforeEach(() => {
-    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1024 });
-    Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 1024,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      writable: true,
+      configurable: true,
+      value: 768,
+    });
 
     containerEl = document.createElement('div');
     triggerEl = document.createElement('button');
@@ -74,7 +82,15 @@ describe('useFloatingPopover hook', () => {
     const { getResult } = setupHook({ defaultWidth: 300, defaultHeight: 200 });
 
     vi.spyOn(triggerEl, 'getBoundingClientRect').mockReturnValue({
-      left: 100, right: 250, top: 100, bottom: 140, width: 150, height: 40, x: 100, y: 100, toJSON: () => {},
+      left: 100,
+      right: 250,
+      top: 100,
+      bottom: 140,
+      width: 150,
+      height: 40,
+      x: 100,
+      y: 100,
+      toJSON: () => {},
     });
 
     getResult().updatePlacement();
@@ -88,7 +104,15 @@ describe('useFloatingPopover hook', () => {
     const { getResult } = setupHook({ defaultWidth: 300, defaultHeight: 200 });
 
     vi.spyOn(triggerEl, 'getBoundingClientRect').mockReturnValue({
-      left: 800, right: 950, top: 100, bottom: 140, width: 150, height: 40, x: 800, y: 100, toJSON: () => {},
+      left: 800,
+      right: 950,
+      top: 100,
+      bottom: 140,
+      width: 150,
+      height: 40,
+      x: 800,
+      y: 100,
+      toJSON: () => {},
     });
 
     getResult().updatePlacement();
@@ -101,7 +125,15 @@ describe('useFloatingPopover hook', () => {
     const { getResult } = setupHook({ defaultWidth: 300, defaultHeight: 200 });
 
     vi.spyOn(triggerEl, 'getBoundingClientRect').mockReturnValue({
-      left: 100, right: 250, top: 650, bottom: 690, width: 150, height: 40, x: 100, y: 650, toJSON: () => {},
+      left: 100,
+      right: 250,
+      top: 650,
+      bottom: 690,
+      width: 150,
+      height: 40,
+      x: 100,
+      y: 650,
+      toJSON: () => {},
     });
 
     getResult().updatePlacement();
@@ -114,7 +146,15 @@ describe('useFloatingPopover hook', () => {
     const { getResult } = setupHook({ defaultWidth: 300, defaultHeight: 200 });
 
     vi.spyOn(triggerEl, 'getBoundingClientRect').mockReturnValue({
-      left: 5, right: 155, top: 100, bottom: 140, width: 150, height: 40, x: 5, y: 100, toJSON: () => {},
+      left: 5,
+      right: 155,
+      top: 100,
+      bottom: 140,
+      width: 150,
+      height: 40,
+      x: 5,
+      y: 100,
+      toJSON: () => {},
     });
 
     getResult().updatePlacement();

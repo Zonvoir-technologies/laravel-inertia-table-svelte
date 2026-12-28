@@ -94,7 +94,9 @@ describe('Common overlays & controls (Alert, Tooltip, Checkbox)', () => {
       tooltipProps: { text: 'Disabled hint', disabled: true },
     });
 
-    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Disabled trigger' }).closest('span')!);
+    fireEvent.pointerEnter(
+      screen.getByRole('button', { name: 'Disabled trigger' }).closest('span')!,
+    );
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 

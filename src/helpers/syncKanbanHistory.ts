@@ -7,10 +7,10 @@ const isRecord = (value: unknown): value is PropRecord =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 const isSameKanban = (candidate: unknown, source: KanbanPayload): candidate is KanbanPayload =>
-  isRecord(candidate)
-  && Array.isArray(candidate.columns)
-  && candidate.table === source.table
-  && (candidate.name ?? null) === (source.name ?? null);
+  isRecord(candidate) &&
+  Array.isArray(candidate.columns) &&
+  candidate.table === source.table &&
+  (candidate.name ?? null) === (source.name ?? null);
 
 const replaceKanban = (
   value: unknown,
@@ -36,10 +36,11 @@ const replaceKanban = (
   const record = value;
   const nestedKanban = record.kanban;
 
-  if (isRecord(nestedKanban) && (
-    (sourceTable !== undefined && (record as object) === (sourceTable as object))
-    || isSameKanban(nestedKanban, sourceKanban)
-  )) {
+  if (
+    isRecord(nestedKanban) &&
+    ((sourceTable !== undefined && (record as object) === (sourceTable as object)) ||
+      isSameKanban(nestedKanban, sourceKanban))
+  ) {
     replaced.value = true;
     return { ...record, kanban: { ...nestedKanban, columns } };
   }
@@ -62,19 +63,18 @@ export const syncKanbanHistory = (
   table: TableDefinition | undefined,
   columns: KanbanColumnPayload[],
 ): Promise<void> => {
-  if (typeof window === 'undefined' || typeof router?.replace !== 'function') return Promise.resolve();
+  if (typeof window === 'undefined' || typeof router?.replace !== 'function')
+    return Promise.resolve();
 
   return new Promise((resolve) => {
     router.replace({
       preserveState: true,
       preserveScroll: true,
-      props: (currentProps) => replaceKanban(
-        currentProps,
-        kanban,
-        table,
-        columns,
-        { value: false },
-      ) as Record<string, unknown>,
+      props: (currentProps) =>
+        replaceKanban(currentProps, kanban, table, columns, { value: false }) as Record<
+          string,
+          unknown
+        >,
       onFinish: () => resolve(),
     });
   });

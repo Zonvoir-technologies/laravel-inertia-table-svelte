@@ -52,10 +52,26 @@ describe('useFloatingPosition', () => {
 
     const { triggerEl, floatingEl } = inst.getElements();
     triggerEl!.getBoundingClientRect = vi.fn(() => ({
-      top: 1, right: 2, bottom: 3, left: 4, width: 5, height: 6, x: 4, y: 1, toJSON: () => ({}),
+      top: 1,
+      right: 2,
+      bottom: 3,
+      left: 4,
+      width: 5,
+      height: 6,
+      x: 4,
+      y: 1,
+      toJSON: () => ({}),
     }));
     floatingEl!.getBoundingClientRect = vi.fn(() => ({
-      top: 7, right: 8, bottom: 9, left: 10, width: 11, height: 12, x: 10, y: 7, toJSON: () => ({}),
+      top: 7,
+      right: 8,
+      bottom: 9,
+      left: 10,
+      width: 11,
+      height: 12,
+      x: 10,
+      y: 7,
+      toJSON: () => ({}),
     }));
 
     inst.setEnabled(true);

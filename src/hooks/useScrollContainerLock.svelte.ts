@@ -16,7 +16,9 @@ export function useScrollContainerLock(
       return;
     }
 
-    const scrollableChild = target.closest('.overflow-y-auto, .overflow-auto, [data-floating-popover]');
+    const scrollableChild = target.closest(
+      '.overflow-y-auto, .overflow-auto, [data-floating-popover]',
+    );
     if (scrollableChild && scrollableChild !== lockedElement) {
       return;
     }
@@ -65,11 +67,7 @@ export function useScrollContainerLock(
     target.addEventListener('touchmove', preventScroll, { passive: false });
   };
 
-  try {
-    $effect(() => unlock);
-  } catch {
-    // Allow calling outside component effect root in unit tests.
-  }
+  $effect(() => unlock);
 
   return { lock, unlock };
 }

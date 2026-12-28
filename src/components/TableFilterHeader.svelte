@@ -13,6 +13,8 @@
     filters?: FilterDefinition[];
     value?: Record<string, FilterDraftState>;
     activeCount?: number;
+    baseUrl?: () => string;
+    navigate?: (url: string) => void;
     autoVisit?: boolean;
     filterSlots?: FilterSlotsMap;
     onChange?: (value: Record<string, FilterDraftState>) => void;
@@ -54,6 +56,8 @@
     filters = [],
     value,
     activeCount,
+    baseUrl,
+    navigate,
     autoVisit = true,
     filterSlots: filterSlotsProp,
     onChange,
@@ -65,7 +69,7 @@
 
   const filtersApi = useTableFilters(
     () => table,
-    () => ({ autoVisit, onFilterChange }),
+    () => ({ autoVisit, onFilterChange, baseUrl, navigate }),
   );
 
   const clauseSymbols = $derived(useClauseSymbols());
@@ -74,7 +78,12 @@
   const contextFilterSlots = useFilterSlots();
 
   const themeClasses = (classes: string): string =>
-    darkState.isDark ? classes : classes.replace(/(?:^|\s)dark:[^\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+    darkState.isDark
+      ? classes
+      : classes
+          .replace(/(?:^|\s)dark:[^\s]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
 
   let isDirty = false;
   let wasOpen = false;
@@ -84,8 +93,7 @@
   const headerClasses = $derived.by(() => {
     const customFilter = tableConfig?.classes?.filter;
     const customHeader = tableConfig?.classes?.filterHeader;
-    const baseClasses =
-      'zonvoir-table-filter-header border-b border-slate-200 bg-white px-4 py-3';
+    const baseClasses = 'zonvoir-table-filter-header border-b border-slate-200 bg-white px-4 py-3';
     const darkClasses = darkState.isDark ? 'bg-slate-900 border-slate-800 text-slate-100' : '';
     return twMerge(baseClasses, darkClasses, customFilter, customHeader);
   });
@@ -93,8 +101,12 @@
   const filterChevronIcon = $derived(tableConfig?.icons?.filterChevron ?? 'heroicons:chevron-down');
   const filterCloseIcon = $derived(tableConfig?.icons?.filterClose ?? 'heroicons:x-mark');
   const clearFilterLabel = $derived(tableConfig?.labels?.clearFilter ?? 'Clear filter');
-  const clearAllFiltersLabel = $derived(tableConfig?.labels?.clearAllFilters ?? 'Clear all filters');
-  const noFiltersLabel = $derived(tableConfig?.labels?.noFiltersAvailable ?? 'No filters available');
+  const clearAllFiltersLabel = $derived(
+    tableConfig?.labels?.clearAllFilters ?? 'Clear all filters',
+  );
+  const noFiltersLabel = $derived(
+    tableConfig?.labels?.noFiltersAvailable ?? 'No filters available',
+  );
 
   const getFilterByLabel = (label: string): string => {
     const fn = tableConfig?.labels?.filterBy;
@@ -146,9 +158,7 @@
   const resolvedFilters = $derived(
     filters && filters.length > 0 ? filters : filtersApi.filterDefinitions,
   );
-  const resolvedModelValue = $derived(
-    value !== undefined ? value : filtersApi.draftFilters,
-  );
+  const resolvedModelValue = $derived(value !== undefined ? value : filtersApi.draftFilters);
 
   const setResolvedModelValue = (val: Record<string, FilterDraftState>): void => {
     if (value !== undefined) {
@@ -203,14 +213,14 @@
       return '';
     }
     if (current.value === null && current.active) {
-      return 'Null';
+      return tableConfig.labels.filterNull;
     }
     if (current.value == null || current.value === '') {
       return '';
     }
     const definition = resolvedFilters.find((f) => f.key === key);
     if (definition) {
-      return formatFilterValue(definition, current.value);
+      return formatFilterValue(definition, current.value, tableConfig.labels);
     }
     if (Array.isArray(current.value)) {
       const from = current.value[0] != null ? String(current.value[0]) : '';
@@ -223,7 +233,10 @@
     return String(current.value);
   };
 
-  const updateFilterValue = (key: string, val: FilterDraftState | null): Record<string, FilterDraftState> => {
+  const updateFilterValue = (
+    key: string,
+    val: FilterDraftState | null,
+  ): Record<string, FilterDraftState> => {
     isDirty = true;
     const updated = { ...resolvedModelValue };
     if (!val) {
@@ -263,11 +276,11 @@
     const current = resolvedModelValue[key];
     const wasActive = Boolean(
       current &&
-        (current.active !== undefined
-          ? current.active
-          : current.comparator === 'is_set' ||
-            current.comparator === 'is_not_set' ||
-            hasFilterContent(current.value)),
+      (current.active !== undefined
+        ? current.active
+        : current.comparator === 'is_set' ||
+          current.comparator === 'is_not_set' ||
+          hasFilterContent(current.value)),
     );
 
     const draftState: FilterDraftState = {
@@ -336,7 +349,12 @@
       onFilterUpdate(filter.key, null);
       return;
     }
-    if (typeof rawVal === 'object' && rawVal !== null && !Array.isArray(rawVal) && 'value' in rawVal) {
+    if (
+      typeof rawVal === 'object' &&
+      rawVal !== null &&
+      !Array.isArray(rawVal) &&
+      'value' in rawVal
+    ) {
       onFilterUpdate(filter.key, rawVal);
       return;
     }
@@ -400,11 +418,13 @@
 
 {#if open}
   <section
-    aria-label="Table filters"
+    aria-label={tableConfig.labels.tableFilters}
     class={[headerClasses, darkState.isDark ? darkState.darkClass : ''].filter(Boolean).join(' ')}
     data-dark-mode={darkState.isDark ? 'enabled' : 'disabled'}
   >
-    <div class="flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <div
+      class="flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+    >
       {#if resolvedFilters.length > 0}
         {#each resolvedFilters as filter (filter.key)}
           {@const slotRenderer = getFilterSlot(filter.key)}
@@ -414,9 +434,17 @@
                 class={[
                   'rounded-lg inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs transition-colors select-none',
                   isFilterActive(filter.key)
-                    ? themeClasses('border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800 ring-0')
-                    : themeClasses('border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'),
-                  isOpen ? themeClasses('border-[var(--zt-primary,#64748b)] ring-0 dark:border-[var(--zt-primary,#94a3b8)]') : '',
+                    ? themeClasses(
+                        'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800 ring-0',
+                      )
+                    : themeClasses(
+                        'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800',
+                      ),
+                  isOpen
+                    ? themeClasses(
+                        'border-[var(--zt-primary,#64748b)] ring-0 dark:border-[var(--zt-primary,#94a3b8)]',
+                      )
+                    : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -438,7 +466,11 @@
                   {/if}
 
                   {#if isFilterActive(filter.key) && getFilterDisplayValue(filter.key)}
-                    <span class={themeClasses('max-w-[140px] truncate text-slate-600 dark:text-slate-300')}>
+                    <span
+                      class={themeClasses(
+                        'max-w-[140px] truncate text-slate-600 dark:text-slate-300',
+                      )}
+                    >
                       {getFilterDisplayValue(filter.key)}
                     </span>
                   {/if}
@@ -456,7 +488,9 @@
                     role="button"
                     tabindex={0}
                     aria-label={clearFilterLabel}
-                    class={themeClasses('-mr-1 ml-0.5 rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer inline-flex items-center justify-center')}
+                    class={themeClasses(
+                      '-mr-1 ml-0.5 rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer inline-flex items-center justify-center',
+                    )}
                     onclick={(e) => {
                       e.stopPropagation();
                       clearSingleFilter(filter.key);
@@ -478,7 +512,9 @@
             {#snippet children({ close })}
               <div
                 use:setupDropdownOverflow
-                class={['zonvoir-filter-popover', darkState.isDark ? darkState.darkClass : ''].filter(Boolean).join(' ')}
+                class={['zonvoir-filter-popover', darkState.isDark ? darkState.darkClass : '']
+                  .filter(Boolean)
+                  .join(' ')}
                 data-dark-mode={darkState.isDark ? 'enabled' : 'disabled'}
               >
                 {#if slotRenderer}

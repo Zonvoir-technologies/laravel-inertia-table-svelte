@@ -45,10 +45,16 @@ describe('Table slots', () => {
       },
     });
 
-    expect(container.querySelector('[data-test="before-search"]')?.textContent).toBe('BeforeSearch');
+    expect(container.querySelector('[data-test="before-search"]')?.textContent).toBe(
+      'BeforeSearch',
+    );
     expect(container.querySelector('[data-test="after-search"]')?.textContent).toBe('AfterSearch');
-    expect(container.querySelector('[data-test="before-actions"]')?.textContent).toBe('BeforeActions');
-    expect(container.querySelector('[data-test="after-actions"]')?.textContent).toBe('AfterActions');
+    expect(container.querySelector('[data-test="before-actions"]')?.textContent).toBe(
+      'BeforeActions',
+    );
+    expect(container.querySelector('[data-test="after-actions"]')?.textContent).toBe(
+      'AfterActions',
+    );
     expect(container.querySelector('[data-test="custom-col-toggle"]')?.textContent).toBe('Cols');
     expect(container.querySelector('[data-test="custom-exports"]')?.textContent).toBe('Exp');
     expect(container.querySelector('[data-test="custom-header"]')?.textContent).toBe('Name!');
@@ -67,7 +73,9 @@ describe('Table slots', () => {
       tableProps: { table: baseTable, loading: true },
     });
 
-    expect(container.querySelector('[data-test="custom-loading"]')?.textContent).toContain('Fetching...');
+    expect(container.querySelector('[data-test="custom-loading"]')?.textContent).toContain(
+      'Fetching...',
+    );
   });
 
   it('supports error state retry callback', () => {

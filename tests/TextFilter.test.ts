@@ -24,7 +24,9 @@ describe('TextFilter', () => {
     });
 
     expect(screen.getByText('User Name')).toBeInTheDocument();
-    const select = container.querySelector('select[aria-label="Filter comparator"]') as HTMLSelectElement;
+    const select = container.querySelector(
+      'select[aria-label="Filter comparator"]',
+    ) as HTMLSelectElement;
     expect(select).not.toBeNull();
     expect(select.options).toHaveLength(3);
     expect(select.options[1].text).toBe('Contains');

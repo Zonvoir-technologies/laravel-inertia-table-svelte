@@ -1,8 +1,16 @@
 <script lang="ts">
-  import CommonBadge, { type CommonBadgeProps } from '../../src/components/Common/CommonBadge.svelte';
-  import CommonButton, { type CommonButtonProps } from '../../src/components/Common/CommonButton.svelte';
-  import CommonDropdown, { type CommonDropdownProps } from '../../src/components/Common/CommonDropdown.svelte';
-  import CommonTooltip, { type CommonTooltipProps } from '../../src/components/Common/CommonTooltip.svelte';
+  import CommonBadge, {
+    type CommonBadgeProps,
+  } from '../../src/components/Common/CommonBadge.svelte';
+  import CommonButton, {
+    type CommonButtonProps,
+  } from '../../src/components/Common/CommonButton.svelte';
+  import CommonDropdown, {
+    type CommonDropdownProps,
+  } from '../../src/components/Common/CommonDropdown.svelte';
+  import CommonTooltip, {
+    type CommonTooltipProps,
+  } from '../../src/components/Common/CommonTooltip.svelte';
 
   let {
     kind,
@@ -13,12 +21,7 @@
     tooltipProps = {} as CommonTooltipProps,
   }: {
     kind:
-      | 'badge'
-      | 'button'
-      | 'dropdown-close'
-      | 'dropdown-filter'
-      | 'dropdown-content'
-      | 'tooltip';
+      'badge' | 'button' | 'dropdown-close' | 'dropdown-filter' | 'dropdown-content' | 'tooltip';
     label?: string;
     badgeProps?: Partial<CommonBadgeProps>;
     buttonProps?: Partial<CommonButtonProps>;

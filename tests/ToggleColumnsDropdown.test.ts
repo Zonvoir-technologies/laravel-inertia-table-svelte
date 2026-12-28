@@ -7,8 +7,24 @@ import { installTableTestHooks } from './tableTestUtils';
 installTableTestHooks();
 
 const columns: TableColumn[] = [
-  { attribute: 'name', label: 'Name', sortable: false, toggleable: true, visible: true, alignment: 'left', meta: {} },
-  { attribute: 'email', label: 'Email', sortable: false, toggleable: true, visible: true, alignment: 'left', meta: {} },
+  {
+    attribute: 'name',
+    label: 'Name',
+    sortable: false,
+    toggleable: true,
+    visible: true,
+    alignment: 'left',
+    meta: {},
+  },
+  {
+    attribute: 'email',
+    label: 'Email',
+    sortable: false,
+    toggleable: true,
+    visible: true,
+    alignment: 'left',
+    meta: {},
+  },
 ];
 
 describe('ToggleColumnsDropdown', () => {

@@ -17,9 +17,9 @@ describe('formatDateValue', () => {
   });
 
   it('formats date-time values using the configured timezone', () => {
-    expect(formatDateValue(column({ format: 'Y-m-d H:i:s', timezone: 'UTC' }), '2025-03-04T15:06:07Z')).toBe(
-      '2025-03-04 15:06:07',
-    );
+    expect(
+      formatDateValue(column({ format: 'Y-m-d H:i:s', timezone: 'UTC' }), '2025-03-04T15:06:07Z'),
+    ).toBe('2025-03-04 15:06:07');
   });
 
   it('uses the placeholder for blank values and preserves invalid values', () => {
@@ -29,13 +29,18 @@ describe('formatDateValue', () => {
   });
 
   it('supports Date and timestamp values plus named format tokens', () => {
-    const meta = { format: 'yyyy yy Y y MMMM MMM F M MM m n dd d j HH H G hh h g mm i ss s A a', timezone: 'UTC' };
+    const meta = {
+      format: 'yyyy yy Y y MMMM MMM F M MM m n dd d j HH H G hh h g mm i ss s A a',
+      timezone: 'UTC',
+    };
     const formatted = formatDateValue(column(meta), new Date('2025-03-04T15:06:07Z'));
 
     expect(formatted).toContain(
       '2025 25 2025 25 March Mar March Mar 03 03 3 04 04 4 15 15 15 03 03 3 06 06 07 07 PM pm',
     );
-    expect(formatDateValue(column({ format: 'Y-m-d', timezone: 'UTC' }), 1741100767000)).toBe('2025-03-04');
+    expect(formatDateValue(column({ format: 'Y-m-d', timezone: 'UTC' }), 1741100767000)).toBe(
+      '2025-03-04',
+    );
   });
 
   it('falls back for invalid Date objects and non-date values', () => {

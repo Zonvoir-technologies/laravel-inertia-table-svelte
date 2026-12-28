@@ -3,7 +3,12 @@ import { tick } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { router } from '@inertiajs/svelte';
 import { KanbanBoard, type KanbanBoardRef } from '../src';
-import type { KanbanCardClickPayload, KanbanPayload, TableColumn, TableDefinition } from '../src/types/table';
+import type {
+  KanbanCardClickPayload,
+  KanbanPayload,
+  TableColumn,
+  TableDefinition,
+} from '../src/types/table';
 import { installTableTestHooks, makeTableDefinition } from './tableTestUtils';
 import KanbanSlotsHost from './KanbanSlotsHost.svelte';
 
@@ -55,9 +60,7 @@ describe('KanbanBoard & Components', () => {
             group: 'todo',
             order: 1,
             allowed: { destinations: ['in_progress', 'done'], reorder: true },
-            actions: [
-              { key: 'edit', label: 'Edit', type: 'custom' },
-            ],
+            actions: [{ key: 'edit', label: 'Edit', type: 'custom' }],
           },
           {
             id: 102,
@@ -138,8 +141,12 @@ describe('KanbanBoard & Components', () => {
 
   it('locks only the owning lane while a card action menu is open', () => {
     const { container } = render(KanbanBoard, { props: { kanban: createBoardPayload() } });
-    const todoLane = container.querySelector<HTMLElement>('[data-test="kanban-column-todo"] [data-test="kanban-card-list"]')!;
-    const trigger = container.querySelector('[data-test="kanban-card-101"] [data-test="card-move-trigger"]')!;
+    const todoLane = container.querySelector<HTMLElement>(
+      '[data-test="kanban-column-todo"] [data-test="kanban-card-list"]',
+    )!;
+    const trigger = container.querySelector(
+      '[data-test="kanban-card-101"] [data-test="card-move-trigger"]',
+    )!;
 
     fireEvent.click(trigger);
     expect(todoLane.style.overflowY).toBe('hidden');
@@ -245,7 +252,9 @@ describe('KanbanBoard & Components', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-assignee_id"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-2"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-2"]')).not.toBeNull(),
+    );
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-option-2"]')!);
 
     await waitFor(() =>
@@ -259,7 +268,9 @@ describe('KanbanBoard & Components', () => {
         }),
       ),
     );
-    expect(container.querySelector('[data-test="kanban-card-101"] img')?.getAttribute('src')).toBe('/avatars/alice.png');
+    expect(container.querySelector('[data-test="kanban-card-101"] img')?.getAttribute('src')).toBe(
+      '/avatars/alice.png',
+    );
     expect(onCardColumnUpdated).not.toHaveBeenCalled();
   });
 
@@ -269,12 +280,26 @@ describe('KanbanBoard & Components', () => {
     const payload = createBoardPayload();
     payload.displayAttributes = { title: 'task_name', description: 'details', avatar: null };
     payload.titleColumn = {
-      attribute: 'task_name', label: 'Title', type: 'text', sortable: false,
-      toggleable: false, visible: true, alignment: 'left', meta: {}, editor: null,
+      attribute: 'task_name',
+      label: 'Title',
+      type: 'text',
+      sortable: false,
+      toggleable: false,
+      visible: true,
+      alignment: 'left',
+      meta: {},
+      editor: null,
     };
     payload.descriptionColumn = {
-      attribute: 'details', label: 'Description', type: 'text', sortable: false,
-      toggleable: false, visible: true, alignment: 'left', meta: {}, editor: null,
+      attribute: 'details',
+      label: 'Description',
+      type: 'text',
+      sortable: false,
+      toggleable: false,
+      visible: true,
+      alignment: 'left',
+      meta: {},
+      editor: null,
     };
     payload.columns[0].cards[0].values = {
       ...payload.columns[0].cards[0].values,
@@ -283,11 +308,17 @@ describe('KanbanBoard & Components', () => {
     };
     payload.columns[0].cards[0]._column_editing = {
       task_name: {
-        enabled: true, authorized: true, type: 'text', persisted: true,
+        enabled: true,
+        authorized: true,
+        type: 'text',
+        persisted: true,
         endpoint: '/zonvoir-table/columns/update',
       },
       details: {
-        enabled: true, authorized: true, type: 'textarea', persisted: true,
+        enabled: true,
+        authorized: true,
+        type: 'textarea',
+        persisted: true,
         endpoint: '/zonvoir-table/columns/update',
       },
     };
@@ -295,8 +326,12 @@ describe('KanbanBoard & Components', () => {
     const table = makeTableDefinition({ name: 'projects', kanban: payload });
     const { container } = render(KanbanBoard, { props: { kanban: payload, table } });
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-101"] [data-test="editable-task_name"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-101"] [data-test="editable-task_name"]')!,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const titleInput = document.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     expect(titleInput.parentElement?.classList.contains('text-sm')).toBe(true);
     expect(titleInput.parentElement?.classList.contains('font-medium')).toBe(true);
@@ -313,9 +348,15 @@ describe('KanbanBoard & Components', () => {
       ),
     );
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-101"] [data-test="editable-details"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-textarea"]')).not.toBeNull());
-    const descriptionInput = document.querySelector<HTMLTextAreaElement>('[data-test="editable-textarea"]')!;
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-101"] [data-test="editable-details"]')!,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-textarea"]')).not.toBeNull(),
+    );
+    const descriptionInput = document.querySelector<HTMLTextAreaElement>(
+      '[data-test="editable-textarea"]',
+    )!;
     fireEvent.input(descriptionInput, { target: { value: 'Updated description' } });
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-save"]')!);
     await waitFor(() => expect(router.visit).toHaveBeenCalledTimes(2));
@@ -326,7 +367,9 @@ describe('KanbanBoard & Components', () => {
       }),
     );
 
-    expect(container.querySelector('[data-test="kanban-card-101"]')?.textContent).toContain('Create wireframes and mockups');
+    expect(container.querySelector('[data-test="kanban-card-101"]')?.textContent).toContain(
+      'Create wireframes and mockups',
+    );
     expect(container.querySelector('[data-test="card-meta-task_name"]')).toBeNull();
     expect(container.querySelector('[data-test="card-meta-details"]')).toBeNull();
   });
@@ -344,13 +387,23 @@ describe('KanbanBoard & Components', () => {
     const payload = createBoardPayload();
     payload.displayAttributes = { title: 'task_name', description: null, avatar: null };
     payload.titleColumn = {
-      attribute: 'task_name', label: 'Title', type: 'text', sortable: false,
-      toggleable: false, visible: true, alignment: 'left', meta: {}, editor: null,
+      attribute: 'task_name',
+      label: 'Title',
+      type: 'text',
+      sortable: false,
+      toggleable: false,
+      visible: true,
+      alignment: 'left',
+      meta: {},
+      editor: null,
     };
     payload.columns[0].cards[0].values = { task_name: 'A' };
     payload.columns[0].cards[0]._column_editing = {
       task_name: {
-        enabled: true, authorized: true, type: 'text', persisted: true,
+        enabled: true,
+        authorized: true,
+        type: 'text',
+        persisted: true,
         endpoint: '/zonvoir-table/columns/update',
       },
     };
@@ -359,14 +412,20 @@ describe('KanbanBoard & Components', () => {
     const onEditError = vi.fn();
     const { container } = render(KanbanBoard, { props: { kanban: payload, table, onEditError } });
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-101"] [data-test="editable-task_name"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-101"] [data-test="editable-task_name"]')!,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const input = document.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     fireEvent.input(input, { target: { value: 'AB' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
     await waitFor(() =>
-      expect(onEditError).toHaveBeenCalledWith('The Title field must not be greater than 1 character.'),
+      expect(onEditError).toHaveBeenCalledWith(
+        'The Title field must not be greater than 1 character.',
+      ),
     );
     const describedBy = input.getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
@@ -377,17 +436,19 @@ describe('KanbanBoard & Components', () => {
   it('refreshes the board through Inertia after an editable group change', async () => {
     resolveInertiaVisit();
     const payload = createBoardPayload();
-    payload.cardColumns = [{
-      attribute: 'status',
-      label: 'Status',
-      type: 'badge',
-      sortable: false,
-      toggleable: true,
-      visible: true,
-      alignment: 'left',
-      meta: {},
-      editor: null,
-    }];
+    payload.cardColumns = [
+      {
+        attribute: 'status',
+        label: 'Status',
+        type: 'badge',
+        sortable: false,
+        toggleable: true,
+        visible: true,
+        alignment: 'left',
+        meta: {},
+        editor: null,
+      },
+    ];
     payload.columns[0].cards[0].values = { status: 'todo' };
     payload.columns[0].cards[0]._column_editing = {
       status: {
@@ -405,9 +466,15 @@ describe('KanbanBoard & Components', () => {
       props: { kanban: payload, table, onCardColumnUpdated },
     });
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-101"] [data-test="editable-status"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull());
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!);
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-101"] [data-test="editable-status"]')!,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull(),
+    );
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!,
+    );
 
     await waitFor(() =>
       expect(router.visit).toHaveBeenCalledWith(
@@ -417,8 +484,12 @@ describe('KanbanBoard & Components', () => {
         }),
       ),
     );
-    expect(container.querySelector('[data-test="kanban-column-todo"] [data-test="kanban-card-101"]')).not.toBeNull();
-    expect(container.querySelector('[data-test="kanban-column-done"] [data-test="kanban-card-101"]')).toBeNull();
+    expect(
+      container.querySelector('[data-test="kanban-column-todo"] [data-test="kanban-card-101"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-test="kanban-column-done"] [data-test="kanban-card-101"]'),
+    ).toBeNull();
     expect(onCardColumnUpdated).not.toHaveBeenCalled();
   });
 
@@ -426,17 +497,19 @@ describe('KanbanBoard & Components', () => {
     resolveInertiaVisit();
     const payload = createBoardPayload();
     payload.displayAttributes = { title: 'first_name', description: null, avatar: null };
-    payload.cardColumns = [{
-      attribute: 'first_name',
-      label: 'Name',
-      type: 'text',
-      sortable: false,
-      toggleable: true,
-      visible: true,
-      alignment: 'left',
-      meta: {},
-      editor: null,
-    }];
+    payload.cardColumns = [
+      {
+        attribute: 'first_name',
+        label: 'Name',
+        type: 'text',
+        sortable: false,
+        toggleable: true,
+        visible: true,
+        alignment: 'left',
+        meta: {},
+        editor: null,
+      },
+    ];
     payload.columns[0].cards[0].values = { first_name: 'Design UI' };
     payload.columns[0].cards[0]._column_editing = {
       first_name: {
@@ -450,8 +523,12 @@ describe('KanbanBoard & Components', () => {
     const table = makeTableDefinition({ name: 'projects', kanban: payload });
     const { container } = render(KanbanBoard, { props: { kanban: payload, table } });
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-101"] [data-test="editable-first_name"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-101"] [data-test="editable-first_name"]')!,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const input = document.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     fireEvent.input(input, { target: { value: 'A' } });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -464,26 +541,30 @@ describe('KanbanBoard & Components', () => {
         }),
       ),
     );
-    expect(container.querySelector('[data-test="kanban-card-101"]')?.getAttribute('aria-label')).toBe('Design UI');
+    expect(
+      container.querySelector('[data-test="kanban-card-101"]')?.getAttribute('aria-label'),
+    ).toBe('Design UI');
   });
 
   it('refreshes a card badge value and color through Inertia when edited', async () => {
     resolveInertiaVisit();
     const payload = createBoardPayload();
     payload.groupBy = 'stage';
-    payload.cardColumns = [{
-      attribute: 'status',
-      label: 'Status',
-      type: 'badge',
-      sortable: false,
-      toggleable: true,
-      visible: true,
-      alignment: 'left',
-      meta: {
-        colors: { active: 'green', inactive: 'red' },
+    payload.cardColumns = [
+      {
+        attribute: 'status',
+        label: 'Status',
+        type: 'badge',
+        sortable: false,
+        toggleable: true,
+        visible: true,
+        alignment: 'left',
+        meta: {
+          colors: { active: 'green', inactive: 'red' },
+        },
+        editor: null,
       },
-      editor: null,
-    }];
+    ];
     payload.columns[0].cards[0].values = { status: 'inactive' };
     payload.columns[0].cards[0]._column_editing = {
       status: {
@@ -505,11 +586,19 @@ describe('KanbanBoard & Components', () => {
       props: { kanban: payload, table, onCardColumnUpdated },
     });
 
-    expect(container.querySelector('[data-test="card-meta-status"]')?.textContent).toContain('inactive');
+    expect(container.querySelector('[data-test="card-meta-status"]')?.textContent).toContain(
+      'inactive',
+    );
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-101"] [data-test="editable-status"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-active"]')).not.toBeNull());
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-option-active"]')!);
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-101"] [data-test="editable-status"]')!,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-active"]')).not.toBeNull(),
+    );
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-test="editable-option-active"]')!,
+    );
 
     await waitFor(() =>
       expect(router.visit).toHaveBeenCalledWith(
@@ -519,7 +608,9 @@ describe('KanbanBoard & Components', () => {
         }),
       ),
     );
-    expect(container.querySelector('[data-test="card-meta-status"]')?.textContent).toContain('inactive');
+    expect(container.querySelector('[data-test="card-meta-status"]')?.textContent).toContain(
+      'inactive',
+    );
     expect(onCardColumnUpdated).not.toHaveBeenCalled();
   });
 
@@ -575,8 +666,15 @@ describe('KanbanBoard & Components', () => {
     const { container, component } = render(KanbanBoard, { props: { kanban: payload } });
     const boardApi = component as unknown as KanbanBoardRef;
     const titleColumn = {
-      attribute: 'title', label: 'Title', type: 'text', sortable: false,
-      toggleable: true, visible: true, alignment: 'left', meta: {}, editor: null,
+      attribute: 'title',
+      label: 'Title',
+      type: 'text',
+      sortable: false,
+      toggleable: true,
+      visible: true,
+      alignment: 'left',
+      meta: {},
+      editor: null,
     } as TableColumn;
 
     boardApi.updateCard(101, titleColumn, 'Renamed');
@@ -587,7 +685,9 @@ describe('KanbanBoard & Components', () => {
     expect(router.visit).not.toHaveBeenCalled();
 
     finishHistoryUpdate?.();
-    await waitFor(() => expect(router.visit).toHaveBeenCalledWith('/projects/101', expect.anything()));
+    await waitFor(() =>
+      expect(router.visit).toHaveBeenCalledWith('/projects/101', expect.anything()),
+    );
   });
 
   it('does not click or navigate after a card drag or from an action control', () => {
@@ -664,19 +764,22 @@ describe('KanbanBoard & Components', () => {
     let observerCallback: IntersectionObserverCallback | undefined;
     const observe = vi.fn();
 
-    vi.stubGlobal('IntersectionObserver', class IntersectionObserverMock {
-      constructor(callback: IntersectionObserverCallback) {
-        observerCallback = callback;
-      }
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class IntersectionObserverMock {
+        constructor(callback: IntersectionObserverCallback) {
+          observerCallback = callback;
+        }
 
-      observe = observe;
-      disconnect = vi.fn();
-      unobserve = vi.fn();
-      takeRecords = vi.fn(() => []);
-      root = null;
-      rootMargin = '';
-      thresholds = [];
-    });
+        observe = observe;
+        disconnect = vi.fn();
+        unobserve = vi.fn();
+        takeRecords = vi.fn(() => []);
+        root = null;
+        rootMargin = '';
+        thresholds = [];
+      },
+    );
 
     const payload = createBoardPayload();
     const onLoadMore = vi.fn();
@@ -685,7 +788,9 @@ describe('KanbanBoard & Components', () => {
     });
 
     const todoColumn = container.querySelector('[data-test="kanban-column-todo"]')!;
-    expect(todoColumn.querySelector('[data-test="kanban-infinite-scroll-sentinel"]')).not.toBeNull();
+    expect(
+      todoColumn.querySelector('[data-test="kanban-infinite-scroll-sentinel"]'),
+    ).not.toBeNull();
     expect(todoColumn.querySelector('[data-test="kanban-load-more"]')).toBeNull();
     expect(observe).toHaveBeenCalled();
 
@@ -701,19 +806,22 @@ describe('KanbanBoard & Components', () => {
   it('does not repeatedly request the same page when an infinite-scroll response does not advance pagination', async () => {
     let observerCallback: IntersectionObserverCallback | undefined;
 
-    vi.stubGlobal('IntersectionObserver', class IntersectionObserverMock {
-      constructor(callback: IntersectionObserverCallback) {
-        observerCallback = callback;
-      }
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class IntersectionObserverMock {
+        constructor(callback: IntersectionObserverCallback) {
+          observerCallback = callback;
+        }
 
-      observe = vi.fn();
-      disconnect = vi.fn();
-      unobserve = vi.fn();
-      takeRecords = vi.fn(() => []);
-      root = null;
-      rootMargin = '';
-      thresholds = [];
-    });
+        observe = vi.fn();
+        disconnect = vi.fn();
+        unobserve = vi.fn();
+        takeRecords = vi.fn(() => []);
+        root = null;
+        rootMargin = '';
+        thresholds = [];
+      },
+    );
     resolveInertiaVisit();
 
     const onLoadMore = vi.fn();
@@ -746,28 +854,34 @@ describe('KanbanBoard & Components', () => {
     const firstColumnResponse = createBoardPayload();
     firstColumnResponse.columns[0] = {
       ...firstColumnResponse.columns[0],
-      cards: [{
-        id: 104,
-        title: 'Loaded To Do card',
-        values: {},
-        group: 'todo',
-      }],
+      cards: [
+        {
+          id: 104,
+          title: 'Loaded To Do card',
+          values: {},
+          group: 'todo',
+        },
+      ],
       pagination: { page: 2, perPage: 10, lastPage: 2, hasMore: false },
     };
     firstColumnResponse.columns[1].pagination = { page: 1, perPage: 1, lastPage: 2, hasMore: true };
     await rerender({ kanban: firstColumnResponse });
 
-    expect(container.querySelector('[data-test="kanban-column-todo"]')?.textContent).toContain('Loaded To Do card');
+    expect(container.querySelector('[data-test="kanban-column-todo"]')?.textContent).toContain(
+      'Loaded To Do card',
+    );
 
     const secondColumnResponse = createBoardPayload();
     secondColumnResponse.columns[1] = {
       ...secondColumnResponse.columns[1],
-      cards: [{
-        id: 105,
-        title: 'Loaded In Progress card',
-        values: {},
-        group: 'in_progress',
-      }],
+      cards: [
+        {
+          id: 105,
+          title: 'Loaded In Progress card',
+          values: {},
+          group: 'in_progress',
+        },
+      ],
       pagination: { page: 2, perPage: 1, lastPage: 2, hasMore: false },
     };
     await rerender({ kanban: secondColumnResponse });
@@ -818,13 +932,17 @@ describe('KanbanBoard & Components', () => {
     const card = container.querySelector('[data-test="kanban-card-101"]')!;
     fireEvent.click(card.querySelector('[data-test="card-move-trigger"]')!);
 
-    const moveToInProgress = document.body.querySelector<HTMLElement>('[data-test="move-to-in_progress"]')!;
+    const moveToInProgress = document.body.querySelector<HTMLElement>(
+      '[data-test="move-to-in_progress"]',
+    )!;
     expect(moveToInProgress).not.toBeNull();
     fireEvent.click(moveToInProgress);
 
     await waitFor(() => expect(onCardMove).toHaveBeenCalled());
 
-    expect(container.querySelector('[data-test="kanban-column-in_progress"]')?.textContent).toContain('Design UI');
+    expect(
+      container.querySelector('[data-test="kanban-column-in_progress"]')?.textContent,
+    ).toContain('Design UI');
     expect(onCardMove).toHaveBeenCalledWith(
       expect.objectContaining({
         cardId: 101,
@@ -860,7 +978,9 @@ describe('KanbanBoard & Components', () => {
       props: { kanban: payload, autoVisit: false, onCardMove },
     });
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-101"] [data-test="card-move-trigger"]')!);
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-101"] [data-test="card-move-trigger"]')!,
+    );
     fireEvent.click(document.body.querySelector<HTMLElement>('[data-test="move-to-in_progress"]')!);
 
     await waitFor(() => expect(onCardMove).toHaveBeenCalled());
@@ -908,13 +1028,21 @@ describe('KanbanBoard & Components', () => {
     const card = container.querySelector('[data-test="kanban-card-101"]')!;
     fireEvent.click(card.querySelector('[data-test="card-move-trigger"]')!);
 
-    const moveToInProgress = document.body.querySelector<HTMLElement>('[data-test="move-to-in_progress"]')!;
+    const moveToInProgress = document.body.querySelector<HTMLElement>(
+      '[data-test="move-to-in_progress"]',
+    )!;
     expect(moveToInProgress).not.toBeNull();
     fireEvent.click(moveToInProgress);
 
-    await waitFor(() => expect(container.querySelector('[data-test="kanban-error-banner"]')).not.toBeNull());
-    expect(container.querySelector('[data-test="kanban-error-banner"]')?.textContent).toContain('Cannot move card to this column');
-    expect(container.querySelector('[data-test="kanban-column-todo"]')?.textContent).toContain('Design UI');
+    await waitFor(() =>
+      expect(container.querySelector('[data-test="kanban-error-banner"]')).not.toBeNull(),
+    );
+    expect(container.querySelector('[data-test="kanban-error-banner"]')?.textContent).toContain(
+      'Cannot move card to this column',
+    );
+    expect(container.querySelector('[data-test="kanban-column-todo"]')?.textContent).toContain(
+      'Design UI',
+    );
 
     fireEvent.click(container.querySelector('[data-test="kanban-error-banner"] button')!);
     expect(container.querySelector('[data-test="kanban-error-banner"]')).toBeNull();
@@ -968,7 +1096,9 @@ describe('KanbanBoard & Components', () => {
     expect(customCard).not.toBeNull();
     expect(customCard.getAttribute('draggable')).toBe('true');
 
-    const inProgressList = container.querySelector('[data-test="kanban-column-in_progress"] [data-test="kanban-card-list"]')!;
+    const inProgressList = container.querySelector(
+      '[data-test="kanban-column-in_progress"] [data-test="kanban-card-list"]',
+    )!;
     const store: Record<string, string> = {};
     const dataTransfer = {
       setData: vi.fn((format: string, data: string) => {
@@ -1013,7 +1143,9 @@ describe('KanbanBoard & Components', () => {
     const { container } = render(KanbanBoard, { props: { kanban: payload } });
 
     const card = container.querySelector('[data-test="kanban-card-101"]')!;
-    const inProgressList = container.querySelector('[data-test="kanban-column-in_progress"] [data-test="kanban-card-list"]')!;
+    const inProgressList = container.querySelector(
+      '[data-test="kanban-column-in_progress"] [data-test="kanban-card-list"]',
+    )!;
 
     const dataTransfer = {
       setData: vi.fn(),
@@ -1076,7 +1208,9 @@ describe('KanbanBoard & Components', () => {
     const { container } = render(KanbanBoard, { props: { kanban: payload } });
 
     const card = container.querySelector('[data-test="kanban-card-101"]')!;
-    const actionButtons = card.querySelectorAll('button[aria-label="Row actions"], button[aria-label="Move card"]');
+    const actionButtons = card.querySelectorAll(
+      'button[aria-label="Row actions"], button[aria-label="Move card"]',
+    );
     expect(actionButtons.length).toBe(1);
 
     const trigger = card.querySelector('[data-test="card-move-trigger"]')!;

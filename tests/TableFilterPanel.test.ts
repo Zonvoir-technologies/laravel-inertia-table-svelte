@@ -132,7 +132,9 @@ describe('TableFilterPanel', () => {
       },
     });
 
-    const stickyContainer = container.querySelector('.zonvoir-table-filter-panel-sticky') as HTMLElement;
+    const stickyContainer = container.querySelector(
+      '.zonvoir-table-filter-panel-sticky',
+    ) as HTMLElement;
     expect(stickyContainer).not.toBeNull();
     expect(stickyContainer.className).toContain('sticky');
     expect(stickyContainer.className).toContain('top-0');

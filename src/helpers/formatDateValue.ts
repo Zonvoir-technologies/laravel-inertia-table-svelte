@@ -45,11 +45,14 @@ const parseDate = (value: TableCellValue, dateOnly: boolean): Date | null => {
 
 const formattersCache = new Map<string, Intl.DateTimeFormat>();
 
-const getFormatter = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
-  const key = JSON.stringify(options);
+const getFormatter = (
+  options: Intl.DateTimeFormatOptions,
+  locale = 'en-US',
+): Intl.DateTimeFormat => {
+  const key = JSON.stringify([locale, options]);
   let formatter = formattersCache.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat('en-US', options);
+    formatter = new Intl.DateTimeFormat(locale, options);
     formattersCache.set(key, formatter);
   }
   return formatter;
@@ -77,14 +80,20 @@ const partsFor = (date: Date, timezone: string | undefined): Record<string, stri
   );
 };
 
-const namedPart = (date: Date, part: 'month' | 'weekday', style: 'short' | 'long', timezone: string | undefined): string => {
+const namedPart = (
+  date: Date,
+  part: 'month' | 'weekday',
+  style: 'short' | 'long',
+  timezone: string | undefined,
+  locale: string,
+): string => {
   const options: Intl.DateTimeFormatOptions = { [part]: style };
 
   if (timezone) {
     options.timeZone = timezone;
   }
 
-  return getFormatter(options).format(date);
+  return getFormatter(options, locale).format(date);
 };
 
 const hour12 = (hour: number): number => {
@@ -98,7 +107,12 @@ const pad = (value: number): string => String(value).padStart(2, '0');
 // Matches mixed PHP date() and date-fns tokens; longer tokens precede single-letter tokens.
 const FORMAT_TOKEN_RE = /yyyy|MMMM|MMM|MM|dd|yy|HH|hh|mm|ss|Y|y|F|M|m|n|d|j|D|l|H|G|h|g|i|s|A|a/g;
 
-export function formatDateValue(column: TableColumn, value: TableCellValue, dateOnly = false): string {
+export function formatDateValue(
+  column: TableColumn,
+  value: TableCellValue,
+  dateOnly = false,
+  locale = 'en-US',
+): string {
   const placeholder = stringMeta(column, 'placeholder', '-');
 
   if (value === null || value === undefined || value === '') {
@@ -112,7 +126,11 @@ export function formatDateValue(column: TableColumn, value: TableCellValue, date
   }
 
   const timezone = dateOnly ? undefined : stringMeta(column, 'timezone') || undefined;
-  const format = stringMeta(column, 'format', dateOnly ? DEFAULT_DATE_FORMAT : DEFAULT_DATE_TIME_FORMAT);
+  const format = stringMeta(
+    column,
+    'format',
+    dateOnly ? DEFAULT_DATE_FORMAT : DEFAULT_DATE_TIME_FORMAT,
+  );
 
   let parts: Record<string, string>;
   try {
@@ -139,10 +157,10 @@ export function formatDateValue(column: TableColumn, value: TableCellValue, date
         return String(year).slice(-2);
       case 'F':
       case 'MMMM':
-        return namedPart(date, 'month', 'long', timezone);
+        return namedPart(date, 'month', 'long', timezone, locale);
       case 'M':
       case 'MMM':
-        return namedPart(date, 'month', 'short', timezone);
+        return namedPart(date, 'month', 'short', timezone, locale);
       case 'm':
       case 'MM':
         return pad(month);
@@ -154,9 +172,9 @@ export function formatDateValue(column: TableColumn, value: TableCellValue, date
       case 'j':
         return String(day);
       case 'D':
-        return namedPart(date, 'weekday', 'short', timezone);
+        return namedPart(date, 'weekday', 'short', timezone, locale);
       case 'l':
-        return namedPart(date, 'weekday', 'long', timezone);
+        return namedPart(date, 'weekday', 'long', timezone, locale);
       case 'H':
       case 'HH':
         return pad(hour);

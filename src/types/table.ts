@@ -1,6 +1,9 @@
 export type TableRowKey = string | number;
 export type TableMetaPrimitive = string | number | boolean | null | undefined;
-export type TableMetaRecord = Record<string, TableMetaPrimitive | TableMetaPrimitive[] | Record<string, TableMetaPrimitive>>;
+export type TableMetaRecord = Record<
+  string,
+  TableMetaPrimitive | TableMetaPrimitive[] | Record<string, TableMetaPrimitive>
+>;
 export type TableMetaValue = TableMetaPrimitive | TableMetaPrimitive[] | TableMetaRecord;
 export type TableCellValue = TableMetaValue | Date;
 export type TableMeta = Record<string, TableMetaValue>;
@@ -65,7 +68,14 @@ export type TableAction = {
   authorized?: boolean;
   disabled?: boolean;
   hidden?: boolean;
-  confirm?: boolean | { title?: string | null; message?: string | null; confirmButton?: string | null; cancelButton?: string | null };
+  confirm?:
+    | boolean
+    | {
+        title?: string | null;
+        message?: string | null;
+        confirmButton?: string | null;
+        cancelButton?: string | null;
+      };
   icon?: string | null;
   tooltip?: string | null;
   showLabel?: boolean;
@@ -105,7 +115,16 @@ export type ColumnEditorOption = {
 export type ColumnEditor = {
   enabled: boolean;
   authorized?: boolean;
-  type: 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'date' | 'datetime-local' | 'image-url' | string;
+  type:
+    | 'text'
+    | 'textarea'
+    | 'number'
+    | 'boolean'
+    | 'select'
+    | 'date'
+    | 'datetime-local'
+    | 'image-url'
+    | string;
   options?: ColumnEditorOption[] | Record<string, TableMetaPrimitive> | TableMetaPrimitive[];
   persisted?: boolean;
   endpoint?: string;
@@ -130,7 +149,13 @@ export type TableRow = {
   _column_editing?: Record<string, ColumnEditor>;
   _actions?: TableAction[] | string | null;
   _selectable?: boolean;
-  [key: string]: TableCellValue | TableUrlValue | Record<string, TableUrlValue> | Record<string, ImageConfig> | Record<string, ColumnEditor> | TableAction[];
+  [key: string]:
+    | TableCellValue
+    | TableUrlValue
+    | Record<string, TableUrlValue>
+    | Record<string, ImageConfig>
+    | Record<string, ColumnEditor>
+    | TableAction[];
 };
 
 export type TableColumn = {
@@ -228,14 +253,7 @@ export type TableFilterOption = {
 };
 
 export type TableFilterType =
-  | 'select'
-  | 'multiselect'
-  | 'text'
-  | 'boolean'
-  | 'date'
-  | 'daterange'
-  | 'number'
-  | string;
+  'select' | 'multiselect' | 'text' | 'boolean' | 'date' | 'daterange' | 'number' | string;
 
 export type TableFilterComparator = {
   key: string;
@@ -278,7 +296,8 @@ export type TableState = {
   columns?: Record<string, boolean> | string[];
   sticky?: string[];
   filters?: TableFiltersState;
-  [key: string]: TableMetaValue | Record<string, boolean> | string[] | TableFiltersState | undefined;
+  [key: string]:
+    TableMetaValue | Record<string, boolean> | string[] | TableFiltersState | undefined;
 };
 
 export type TableViewMode = 'table' | 'kanban' | string;
@@ -431,7 +450,24 @@ export type TableResource<T extends TableRow = TableRow> = {
   reorderable?: boolean;
   views?: TableViewsConfig;
   kanban?: KanbanPayload;
-  [key: string]: TableMetaValue | Array<Partial<TableColumn>> | TableRow[] | PaginatedResults<T> | T[] | TableState | boolean | Partial<TablePagination> | PaginationType | TableAction[] | TableExport[] | TableEmptyState | TableFilterLayout | TableFilter[] | TableViewsConfig | KanbanPayload | undefined;
+  [key: string]:
+    | TableMetaValue
+    | Array<Partial<TableColumn>>
+    | TableRow[]
+    | PaginatedResults<T>
+    | T[]
+    | TableState
+    | boolean
+    | Partial<TablePagination>
+    | PaginationType
+    | TableAction[]
+    | TableExport[]
+    | TableEmptyState
+    | TableFilterLayout
+    | TableFilter[]
+    | TableViewsConfig
+    | KanbanPayload
+    | undefined;
 };
 
 export type TableDefinition<T extends TableRow = TableRow> = {

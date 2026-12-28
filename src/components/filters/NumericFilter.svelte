@@ -13,13 +13,7 @@
 <script lang="ts">
   import FilterWrapper from './FilterWrapper.svelte';
 
-  let {
-    definition,
-    value,
-    compact = false,
-    onChange,
-    onEnter,
-  }: NumericFilterProps = $props();
+  let { definition, value, compact = false, onChange, onEnter }: NumericFilterProps = $props();
 </script>
 
 <FilterWrapper {definition} {value} {compact} {onChange} {onEnter}>

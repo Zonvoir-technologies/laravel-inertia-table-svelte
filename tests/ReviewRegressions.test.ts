@@ -3,7 +3,7 @@ import { tick } from 'svelte';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { router } from '@inertiajs/svelte';
 import NumberColumn from '../src/components/Column/NumberColumn.svelte';
-import TableExports from '../src/components/TableExports.svelte';
+
 import TablePagination from '../src/components/TablePagination.svelte';
 import TableHeader from '../src/components/TableHeader.svelte';
 import TableCell from '../src/components/TableCell.svelte';
@@ -16,6 +16,7 @@ import { useKanban } from '../src/hooks/useKanban.svelte.js';
 import { defaultTableConfiguration } from '../src/config/tableConfig.svelte.js';
 import { makeTableColumn as createColumn, installTableTestHooks } from './tableTestUtils.js';
 import { mountHook } from './hooks/runeBox.svelte.js';
+import TableSubcomponentHost from './TableSubcomponentHost.svelte';
 import type { KanbanPayload } from '../src/types/table.js';
 
 installTableTestHooks();
@@ -44,6 +45,7 @@ describe('Code review regressions', () => {
     vi.useFakeTimers();
     const visitCallbacks: Array<{ onFinish?: () => void }> = [];
     vi.mocked(router.visit).mockImplementation((_url, options) => {
+      (options as { onStart?: () => void })?.onStart?.();
       visitCallbacks.push((options ?? {}) as { onFinish?: () => void });
     });
 
@@ -70,6 +72,65 @@ describe('Code review regressions', () => {
     visitCallbacks[0]?.onFinish?.();
     await tick();
     expect(input.value).toBe('ada l');
+  });
+
+  it('discards a search draft after a blocked visit', async () => {
+    vi.useFakeTimers();
+    vi.mocked(router.visit).mockImplementationOnce(() => {});
+    const table: TableResource = {
+      name: 'users',
+      columns: [{ attribute: 'name', label: 'Name' }],
+      rows: [{ id: 1, name: 'Ada' }],
+    };
+    const { container, rerender } = render(Table, { props: { table } });
+    const input = container.querySelector<HTMLInputElement>('input[type=search]')!;
+    await fireEvent.input(input, { target: { value: 'blocked' } });
+    vi.advanceTimersByTime(400);
+    await rerender({ table: { ...table, state: { search: 'accepted' } } });
+    await tick();
+    expect(input.value).toBe('accepted');
+  });
+
+  it('retains pending sort when following a stale pagination link', async () => {
+    const table: TableResource = {
+      name: 'users',
+      columns: [{ attribute: 'name', label: 'Name', sortable: true }],
+      results: {
+        data: [{ id: 1, name: 'Ada' }],
+        current_page: 1,
+        last_page: 2,
+        next_page_url: '/items?users[page]=2',
+        links: [
+          { label: '1', url: '/items?users[page]=1', active: true, page: 1 },
+          { label: '2', url: '/items?users[page]=2', active: false, page: 2 },
+        ],
+      },
+    };
+    const { component, container } = render(Table, { props: { table } });
+    const ref = component as unknown as TableRef;
+    vi.mocked(router.visit).mockClear();
+    ref.putState({ sort: 'name', direction: 'asc' });
+    await tick();
+    await fireEvent.click(container.querySelectorAll('[data-test="pagination-button"]')[2]);
+    const params = new URL(
+      String(vi.mocked(router.visit).mock.calls.at(-1)?.[0]),
+      window.location.origin,
+    ).searchParams;
+    expect(params.get('users[sort]')).toBe('name');
+    expect(params.get('users[page]')).toBe('2');
+
+    // A same-path page-1 link without a page query param should also preserve the pending sort.
+    vi.mocked(router.visit).mockClear();
+    ref.putState({ sort: 'name', direction: 'desc' });
+    await tick();
+    ref.getPagination().links[0].url = '/items';
+    await fireEvent.click(container.querySelectorAll('[data-test="pagination-button"]')[0]);
+    const page1Params = new URL(
+      String(vi.mocked(router.visit).mock.calls.at(-1)?.[0]),
+      window.location.origin,
+    ).searchParams;
+    expect(page1Params.get('users[sort]')).toBe('name');
+    expect(page1Params.get('users[page]')).toBeNull();
   });
 
   it('H2: merges putState updates into a single visit', async () => {
@@ -138,8 +199,18 @@ describe('Code review regressions', () => {
     let rejectFirst!: (res: Response) => void;
     let resolveSecond!: (res: Response) => void;
     vi.spyOn(globalThis, 'fetch')
-      .mockImplementationOnce(() => new Promise((res) => { rejectFirst = res; }))
-      .mockImplementationOnce(() => new Promise((res) => { resolveSecond = res; }));
+      .mockImplementationOnce(
+        () =>
+          new Promise((res) => {
+            rejectFirst = res;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((res) => {
+            resolveSecond = res;
+          }),
+      );
 
     const { result, unmount } = mountHook(() => useKanban(payload));
 
@@ -178,7 +249,7 @@ describe('Code review regressions', () => {
       ],
     };
 
-    const { container } = render(Table, { props: { table } });
+    const { container } = render(Table, { props: { table, onExportError: onError } });
     const exportBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Export'),
     )!;
@@ -189,15 +260,69 @@ describe('Code review regressions', () => {
     await fireEvent.click(items[1]);
     await tick();
     expect(fetchSpy).not.toHaveBeenCalled();
+    onError.mockClear();
 
-    // Direct TableExports onError callback on 500
-    render(TableExports, {
+    await fireEvent.click(exportBtn);
+    await fireEvent.click(document.querySelectorAll('[role=menuitem]')[0]);
+    await vi.waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          export: expect.objectContaining({ key: 'csv' }),
+          message: expect.any(String),
+        }),
+      ),
+    );
+    expect(
+      document.body.querySelector(
+        '[role="alertdialog"] [data-icon="heroicons:exclamation-circle"]',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('R9: queued export error does not call onExecuted and shows error icon', async () => {
+    const onExecuted = vi.fn();
+    const onError = vi.fn();
+    vi.mocked(router.visit).mockImplementationOnce((_url, options) => {
+      (options as { onError?: (errors: Record<string, string>) => void })?.onError?.({
+        export: 'Queue unavailable',
+      });
+    });
+
+    const table: TableResource = {
+      name: 'users',
+      columns: [{ attribute: 'name', label: 'Name' }],
+      rows: [{ id: 1, name: 'Ada' }],
+      meta: { table: 'UsersTable', exportEndpoint: '/table/export' },
+      exports: [{ key: 'queued', label: 'Queued', queued: true }],
+    };
+
+    const { container } = render(TableSubcomponentHost, {
       props: {
-        exports: [{ key: 'csv', label: 'CSV', asDownload: true, endpoint: '/export' }],
+        mode: 'nested-exports',
+        tableData: table,
+        exportsList: table.exports,
+        onExecuted,
         onError,
       },
     });
-    expect(onError).toBeTypeOf('function');
+    const exportBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Export'),
+    )!;
+
+    await fireEvent.click(exportBtn);
+    await fireEvent.click(document.body.querySelectorAll('[role="menuitem"]')[0]);
+    await tick();
+
+    expect(onExecuted).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith({
+      export: expect.objectContaining({ key: 'queued' }),
+      message: 'Queue unavailable',
+    });
+    expect(
+      document.body.querySelector(
+        '[role="alertdialog"] [data-icon="heroicons:exclamation-circle"]',
+      ),
+    ).toBeTruthy();
   });
 
   it('H6: lets modified clicks on linked cells and download actions use browser navigation', () => {
@@ -216,7 +341,9 @@ describe('Code review regressions', () => {
 
     const { container: actionContainer } = render(TableActions, {
       props: {
-        actions: [{ key: 'dl', label: 'Download', type: 'link', url: { url: '/files/1', download: true } }],
+        actions: [
+          { key: 'dl', label: 'Download', type: 'link', url: { url: '/files/1', download: true } },
+        ],
       },
     });
     const dlLink = actionContainer.querySelector('a')!;
@@ -224,6 +351,38 @@ describe('Code review regressions', () => {
     dlLink.dispatchEvent(dlEvent);
     expect(dlEvent.defaultPrevented).toBe(false);
     expect(router.visit).not.toHaveBeenCalled();
+  });
+
+  it('prevents modified clicks from bypassing action methods and confirmation', async () => {
+    vi.mocked(router.visit).mockClear();
+    const { container } = render(TableActions, {
+      props: {
+        actions: [
+          {
+            key: 'remove',
+            label: 'Remove',
+            type: 'link',
+            url: { url: '/remove', method: 'delete' },
+          },
+          {
+            key: 'approve',
+            label: 'Approve',
+            type: 'link',
+            confirm: true,
+            url: { url: '/approve' },
+          },
+        ],
+      },
+    });
+    const links = container.querySelectorAll('a');
+    await fireEvent.click(links[0], { ctrlKey: true });
+    expect(router.visit).toHaveBeenCalledWith(
+      '/remove',
+      expect.objectContaining({ method: 'delete' }),
+    );
+    await fireEvent.click(links[1], { metaKey: true });
+    expect(document.querySelector('[role=alertdialog]')).toBeTruthy();
+    expect(router.visit).toHaveBeenCalledTimes(1);
   });
 
   it('M5: sets aria-sort on sorted header and labels pagination buttons', () => {
@@ -271,7 +430,11 @@ describe('Code review regressions', () => {
   });
 
   it('M9: formatDateValue falls back safely on invalid timezone', () => {
-    const column = createColumn({ attribute: 'created_at', type: 'datetime', meta: { timezone: 'Invalid/Zone' } });
+    const column = createColumn({
+      attribute: 'created_at',
+      type: 'datetime',
+      meta: { timezone: 'Invalid/Zone' },
+    });
     expect(formatDateValue(column, '2025-06-05T12:00:00Z', false)).toBe('2025-06-05T12:00:00Z');
   });
 

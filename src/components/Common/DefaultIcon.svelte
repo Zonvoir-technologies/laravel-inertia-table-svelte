@@ -95,6 +95,8 @@
     <polyline points="12,7 12,12 15,14" />
   {:else if name === 'heroicons:check'}
     <polyline points="5,13 10,18 19,6" />
+  {:else if name === 'heroicons:inbox'}
+    <path d="M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5" />
   {:else if name === 'heroicons:check-circle'}
     <circle cx="12" cy="12" r="9" />
     <polyline points="8,12 11,15 16,9" />

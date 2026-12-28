@@ -14,7 +14,11 @@
   import RowsPerPageSelect from './RowsPerPageSelect.svelte';
   import type { PaginatorLink } from '../types/table.js';
   import CommonIcon from './Common/CommonIcon.svelte';
-  import { useTableConfiguration, useTableDarkMode, type TableIcon } from '../config/tableConfig.svelte.js';
+  import {
+    useTableConfiguration,
+    useTableDarkMode,
+    type TableIcon,
+  } from '../config/tableConfig.svelte.js';
 
   type PaginationButtonLink = {
     icon: TableIcon;
@@ -36,13 +40,13 @@
   const darkState = useTableDarkMode(() => tableConfig);
 
   const pageLabel = $derived(
-    pagination.enabled
-      ? tableConfig.labels.page(pagination.currentPage, pagination.lastPage)
-      : '',
+    pagination.enabled ? tableConfig.labels.page(pagination.currentPage, pagination.lastPage) : '',
   );
 
   const onFirstPage = $derived(pagination.currentPage <= 1);
-  const onLastPage = $derived(Boolean(pagination.lastPage && pagination.currentPage >= pagination.lastPage));
+  const onLastPage = $derived(
+    Boolean(pagination.lastPage && pagination.currentPage >= pagination.lastPage),
+  );
   const numberedLinks = $derived(
     pagination.links.filter((link: PaginatorLink): boolean => typeof link.page === 'number'),
   );
@@ -52,10 +56,34 @@
   );
 
   const paginationLinks = $derived<PaginationButtonLink[]>([
-    { icon: 'firstPage', label: '&laquo;', ariaLabel: tableConfig.labels.firstPage, url: onFirstPage ? null : firstPageUrl, active: false },
-    { icon: 'previousPage', label: '&lsaquo;', ariaLabel: tableConfig.labels.previousPage, url: pagination.previousPageUrl, active: false },
-    { icon: 'nextPage', label: '&rsaquo;', ariaLabel: tableConfig.labels.nextPage, url: pagination.nextPageUrl, active: false },
-    { icon: 'lastPage', label: '&raquo;', ariaLabel: tableConfig.labels.lastPage, url: onLastPage ? null : lastPageUrl, active: false },
+    {
+      icon: 'firstPage',
+      label: '&laquo;',
+      ariaLabel: tableConfig.labels.firstPage,
+      url: onFirstPage ? null : firstPageUrl,
+      active: false,
+    },
+    {
+      icon: 'previousPage',
+      label: '&lsaquo;',
+      ariaLabel: tableConfig.labels.previousPage,
+      url: pagination.previousPageUrl,
+      active: false,
+    },
+    {
+      icon: 'nextPage',
+      label: '&rsaquo;',
+      ariaLabel: tableConfig.labels.nextPage,
+      url: pagination.nextPageUrl,
+      active: false,
+    },
+    {
+      icon: 'lastPage',
+      label: '&raquo;',
+      ariaLabel: tableConfig.labels.lastPage,
+      url: onLastPage ? null : lastPageUrl,
+      active: false,
+    },
   ]);
 
   const selectedRowCount = $derived(selectedRows.size);

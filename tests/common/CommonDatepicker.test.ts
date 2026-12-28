@@ -1,7 +1,9 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import CommonDatepicker, { type CommonDatepickerRef } from '../../src/components/Common/CommonDatepicker.svelte';
+import CommonDatepicker, {
+  type CommonDatepickerRef,
+} from '../../src/components/Common/CommonDatepicker.svelte';
 import { resetTableConfiguration } from '../../src/config/tableConfig.svelte';
 
 describe('CommonDatepicker', () => {
@@ -115,7 +117,9 @@ describe('CommonDatepicker', () => {
     expect(popover.className.split(/\s+/)).not.toContain('bg-slate-900');
     expect(popover.getAttribute('data-dark-mode')).toBe('disabled');
     expect(popover.getAttribute('style')).toContain('color-scheme: light');
-    const allClasses = Array.from(container.querySelectorAll('*')).flatMap((n) => Array.from(n.classList));
+    const allClasses = Array.from(container.querySelectorAll('*')).flatMap((n) =>
+      Array.from(n.classList),
+    );
     expect(allClasses.some((c) => c.startsWith('dark:'))).toBe(false);
   });
 });

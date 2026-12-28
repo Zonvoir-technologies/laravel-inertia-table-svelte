@@ -147,8 +147,10 @@
       ghost: 'bg-transparent text-rose-700 border border-transparent',
     },
     primary: {
-      solid: 'bg-[var(--zt-primary,#0f172a)] text-[var(--zt-primary-foreground,#ffffff)] border border-[var(--zt-primary,#0f172a)]',
-      outline: 'bg-[var(--zt-primary-50,#ffffff)] text-[var(--zt-primary,#0f172a)] border border-[var(--zt-primary,#0f172a)] dark:bg-slate-900',
+      solid:
+        'bg-[var(--zt-primary,#0f172a)] text-[var(--zt-primary-foreground,#ffffff)] border border-[var(--zt-primary,#0f172a)]',
+      outline:
+        'bg-[var(--zt-primary-50,#ffffff)] text-[var(--zt-primary,#0f172a)] border border-[var(--zt-primary,#0f172a)] dark:bg-slate-900',
       ghost: 'bg-transparent text-[var(--zt-primary,#0f172a)] border border-transparent',
     },
   };
@@ -254,9 +256,11 @@
   );
 </script>
 
-<span
-  data-variant={normalizedVariant}
-  data-color={normalizedColor}
-  class={rootClasses}
-  {...rest}
->{#if icon}<CommonIcon {icon} data-icon={icon} aria-hidden="true" class="size-4 shrink-0" />{/if}{@render children?.()}</span>
+<span data-variant={normalizedVariant} data-color={normalizedColor} class={rootClasses} {...rest}
+  >{#if icon}<CommonIcon
+      {icon}
+      data-icon={icon}
+      aria-hidden="true"
+      class="size-4 shrink-0"
+    />{/if}{@render children?.()}</span
+>

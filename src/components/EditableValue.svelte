@@ -1,11 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type {
-    ImageConfig,
-    TableCellValue,
-    TableColumn,
-    TableRow,
-  } from '../types/table.js';
+  import type { ImageConfig, TableCellValue, TableColumn, TableRow } from '../types/table.js';
 
   export type EditableValueUpdatedPayload = {
     value: TableCellValue;
@@ -44,7 +39,13 @@
     if (typeof val === 'number') return val !== 0;
     if (typeof val === 'string') {
       const normalized = val.trim().toLowerCase();
-      if (normalized === '' || normalized === '0' || normalized === 'false' || normalized === 'no' || normalized === 'off') {
+      if (
+        normalized === '' ||
+        normalized === '0' ||
+        normalized === 'false' ||
+        normalized === 'no' ||
+        normalized === 'off'
+      ) {
         return false;
       }
       return true;
@@ -54,16 +55,20 @@
 
   const valuesMatch = (left: TableCellValue, right: TableCellValue): boolean =>
     left === right ||
-    (left !== null && left !== undefined && right !== null && right !== undefined && String(left) === String(right));
+    (left !== null &&
+      left !== undefined &&
+      right !== null &&
+      right !== undefined &&
+      String(left) === String(right));
 
   const messageFromInertiaErrors = (errors: Record<string, string | string[]>): string => {
     const validation = errors.value;
 
     return Array.isArray(validation)
-      ? String(validation[0] ?? 'Unable to update this value.')
+      ? String(validation[0] ?? tableConfig.labels.updateFailed)
       : typeof validation === 'string'
         ? validation
-        : 'Unable to update this value.';
+        : tableConfig.labels.updateFailed;
   };
 
   let {
@@ -95,10 +100,14 @@
   let shouldFocusPopover = false;
 
   const columnAttr = $derived(column.attribute || column.key || column.name || '');
-  const editor: ColumnEditor | null = $derived(row._column_editing?.[columnAttr] ?? column.editor ?? null);
+  const editor: ColumnEditor | null = $derived(
+    row._column_editing?.[columnAttr] ?? column.editor ?? null,
+  );
   const value = $derived(row[columnAttr] as TableCellValue);
   const displayRow: TableRow = $derived({ ...row, [columnAttr]: value });
-  const interactive = $derived(Boolean(editor?.emit || (editor?.enabled && editor?.authorized !== false)));
+  const interactive = $derived(
+    Boolean(editor?.emit || (editor?.enabled && editor?.authorized !== false)),
+  );
   const persists = $derived(Boolean(editor?.persisted && editor?.endpoint));
   const usesInlineInput = $derived(['text', 'number', 'image-url'].includes(editor?.type ?? ''));
   const inlineInputSize = $derived(Math.max(String(draft).length, 1));
@@ -164,7 +173,8 @@
   const draftValueFor = (currentValue: TableCellValue): string | number => {
     if (currentValue === null || currentValue === undefined) return '';
     if (typeof currentValue === 'string') {
-      if (editor?.type === 'date') return /^(\d{4}-\d{2}-\d{2})/.exec(currentValue)?.[1] ?? currentValue;
+      if (editor?.type === 'date')
+        return /^(\d{4}-\d{2}-\d{2})/.exec(currentValue)?.[1] ?? currentValue;
       if (editor?.type === 'datetime-local') {
         const dateTime = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(currentValue);
         return dateTime ? `${dateTime[1]}T${dateTime[2]}` : currentValue;
@@ -207,7 +217,9 @@
 
       router.visit(endpoint, {
         method: 'post',
-        data: data as unknown as Parameters<typeof router.visit>[1] extends { data?: infer D } ? D : never,
+        data: data as unknown as Parameters<typeof router.visit>[1] extends { data?: infer D }
+          ? D
+          : never,
         preserveScroll: true,
         preserveState: false,
         onSuccess: (): void => finish(true),
@@ -220,7 +232,7 @@
         onCancel: (): void => finish(false),
         onFinish: (): void => {
           if (settled) return;
-          const message = 'Unable to update this value.';
+          const message = tableConfig.labels.updateFailed;
           errorMessage = message;
           onError?.(message);
           finish(false);
@@ -246,7 +258,7 @@
       ? messageFromInertiaErrors(responseData.errors)
       : (responseData?.message ?? `Unable to update this value (status ${response.status}).`);
     errorMessage = message;
-    onError?.(message ?? 'Unable to update this value.');
+    onError?.(message ?? tableConfig.labels.updateFailed);
     return false;
   };
 
@@ -298,7 +310,7 @@
       }
       return saved;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to update this value.';
+      const message = error instanceof Error ? error.message : tableConfig.labels.updateFailed;
       errorMessage = message;
       onError?.(message);
       return false;
@@ -374,7 +386,10 @@
     }
   };
 
-  const saveAndClose = async (close: () => void, nextValue: TableCellValue = draft): Promise<void> => {
+  const saveAndClose = async (
+    close: () => void,
+    nextValue: TableCellValue = draft,
+  ): Promise<void> => {
     if (await save(nextValue)) close();
   };
 
@@ -408,7 +423,10 @@
 </script>
 
 {#snippet renderSlot()}
-  {@render (children as Snippet<[{ row: TableRow; value: TableCellValue }]> | undefined)?.({ row: displayRow, value })}
+  {@render (children as Snippet<[{ row: TableRow; value: TableCellValue }]> | undefined)?.({
+    row: displayRow,
+    value,
+  })}
 {/snippet}
 
 <span
@@ -459,7 +477,7 @@
           type="button"
           class="inline-flex min-w-0 items-center text-left cursor-pointer disabled:cursor-wait disabled:opacity-60"
           disabled={saving}
-          aria-label={`Edit ${column.label}`}
+          aria-label={tableConfig.labels.editField(column.label)}
           data-test={`editable-${columnAttr}`}
           onclick={(e) => {
             e.stopPropagation();
@@ -477,7 +495,7 @@
         type="button"
         class="inline-flex min-w-0 items-center text-left cursor-text disabled:cursor-wait disabled:opacity-60"
         disabled={saving}
-        aria-label={`Edit ${column.label}`}
+        aria-label={tableConfig.labels.editField(column.label)}
         data-test={`editable-${columnAttr}`}
         onclick={startInlineEdit}
       >
@@ -488,7 +506,11 @@
         <input
           bind:this={inputEl}
           value={draft}
-          type={editor?.type === 'number' ? 'number' : editor?.type === 'image-url' ? 'url' : 'text'}
+          type={editor?.type === 'number'
+            ? 'number'
+            : editor?.type === 'image-url'
+              ? 'url'
+              : 'text'}
           class="w-auto max-w-full min-w-[1ch] appearance-none border-0 bg-transparent p-0 text-current [field-sizing:content] [font:inherit] [letter-spacing:inherit] [line-height:inherit] [text-align:inherit] outline-none disabled:cursor-wait disabled:opacity-60"
           size={inlineInputSize}
           disabled={saving}
@@ -499,25 +521,23 @@
           oninput={(e) => {
             const target = e.currentTarget;
             errorMessage = null;
-            draft = editor?.type === 'number' && target.value !== '' ? Number(target.value) : target.value;
+            draft =
+              editor?.type === 'number' && target.value !== ''
+                ? Number(target.value)
+                : target.value;
           }}
           onblur={() => {
             void commitInlineEdit();
           }}
           onkeydown={handleInlineKeydown}
         />
-        {#if errorMessage}
-          <span id={errorId} role="alert" class="mt-0.5 text-[11px] text-red-600 dark:text-red-400">
-            {errorMessage}
-          </span>
-        {/if}
       </span>
     {/if}
   {:else if interactive}
     <CommonDropdown
       align="start"
       width={dropdownWidth}
-      ariaLabel={`Edit ${column.label}`}
+      ariaLabel={tableConfig.labels.editField(column.label)}
       scrollLockSelector={source === 'kanban' ? '.zt-kanban-card-list' : undefined}
     >
       {#snippet renderTrigger({ toggle })}
@@ -525,7 +545,7 @@
           type="button"
           class="inline-flex min-w-0 items-center text-left cursor-pointer disabled:cursor-wait disabled:opacity-60"
           disabled={saving}
-          aria-label={`Edit ${column.label}`}
+          aria-label={tableConfig.labels.editField(column.label)}
           data-test={`editable-${columnAttr}`}
           onclick={(e) => {
             void openDropdown(toggle, e);
@@ -589,7 +609,9 @@
                 </button>
               {/each}
               {#if filteredOptions.length === 0}
-                <div class="px-2.5 py-3 text-xs text-slate-400">{tableConfig.labels.noOptionsFound}</div>
+                <div class="px-2.5 py-3 text-xs text-slate-400">
+                  {tableConfig.labels.noOptionsFound}
+                </div>
               {/if}
             </div>
           </div>
@@ -619,7 +641,11 @@
               <input
                 bind:this={inputEl}
                 value={draft}
-                type={editor?.type === 'number' ? 'number' : editor?.type === 'image-url' ? 'url' : 'text'}
+                type={editor?.type === 'number'
+                  ? 'number'
+                  : editor?.type === 'image-url'
+                    ? 'url'
+                    : 'text'}
                 class={[
                   'w-full rounded-md border bg-white px-2.5 py-2 text-xs text-slate-800 outline-none dark:bg-slate-800 dark:text-slate-100',
                   errorMessage
@@ -641,11 +667,7 @@
                 onkeydown={(e) => handleInputKeydown(e, close)}
               />
             {/if}
-            {#if errorMessage}
-              <p id={errorId} role="alert" class="text-[11px] text-red-600 dark:text-red-400">
-                {errorMessage}
-              </p>
-            {/if}
+
             <div class="flex justify-end">
               <button
                 type="button"
@@ -666,4 +688,9 @@
   {:else}
     {@render renderSlot()}
   {/if}
+  {#if errorMessage}<span
+      id={errorId}
+      role="alert"
+      class="block text-[11px] text-red-600 dark:text-red-400">{errorMessage}</span
+    >{/if}
 </span>

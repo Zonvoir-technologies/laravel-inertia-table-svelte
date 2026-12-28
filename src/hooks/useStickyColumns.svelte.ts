@@ -12,11 +12,13 @@ const columnSelector = (attribute: string): string => {
   return `th[data-column="${escapedAttribute}"]`;
 };
 
-export function useStickyColumns(options: () => {
-  tableElement: HTMLTableElement | null;
-  visibleColumns: TableColumn[];
-  isColumnSticky: (attribute: string) => boolean;
-}) {
+export function useStickyColumns(
+  options: () => {
+    tableElement: HTMLTableElement | null;
+    visibleColumns: TableColumn[];
+    isColumnSticky: (attribute: string) => boolean;
+  },
+) {
   let stickyOffsets = $state<Record<string, number>>({});
   let stickySides = $state<Record<string, 'left' | 'right'>>({});
 

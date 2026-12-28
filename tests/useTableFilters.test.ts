@@ -74,7 +74,10 @@ describe('useTableFilters hook', () => {
 
     const { result, unmount } = mountHook(() => useTableFilters(table));
     result.initDraft();
-    result.setDraftFilters((prev) => ({ ...prev, name: { comparator: 'contains', value: 'Jane' } }));
+    result.setDraftFilters((prev) => ({
+      ...prev,
+      name: { comparator: 'contains', value: 'Jane' },
+    }));
     result.applyFilters();
 
     expect(router.visit).toHaveBeenCalledTimes(1);
@@ -98,72 +101,89 @@ describe('useTableFilters hook', () => {
 
     expect(router.visit).toHaveBeenCalledTimes(1);
     const visitedUrl = vi.mocked(router.visit).mock.calls[0][0];
-    expect(new URL(String(visitedUrl), window.location.origin).searchParams.has('filters')).toBe(false);
+    expect(new URL(String(visitedUrl), window.location.origin).searchParams.has('filters')).toBe(
+      false,
+    );
     unmount();
   });
 
-  it.each([{ filters: [] }, { filters: [{ key: 'email', comparator: 'equals', value: 'jane@example.com' }] }])(
-    'does not restore definition defaults missing from server state: %j',
-    ({ filters }) => {
-      const table: TableFilterSource = {
-        filters: [
-          {
-            key: 'name',
-            label: 'Name',
-            type: 'text',
-            comparators: [{ key: 'equals', label: 'Equals' }],
-            default: { comparator: 'equals', value: 'John' },
-          } as never,
-        ],
-        state: { filters },
-        meta: { queryString: { filters: 'filters' } },
-      };
-      const { result, unmount } = mountHook(() => useTableFilters(table));
-      result.initDraft();
-      expect(result.draftFilters.name.value).toBe('');
+  it.each([
+    { filters: [] },
+    { filters: [{ key: 'email', comparator: 'equals', value: 'jane@example.com' }] },
+  ])('does not restore definition defaults missing from server state: %j', ({ filters }) => {
+    const table: TableFilterSource = {
+      filters: [
+        {
+          key: 'name',
+          label: 'Name',
+          type: 'text',
+          comparators: [{ key: 'equals', label: 'Equals' }],
+          default: { comparator: 'equals', value: 'John' },
+        } as never,
+      ],
+      state: { filters },
+      meta: { queryString: { filters: 'filters' } },
+    };
+    const { result, unmount } = mountHook(() => useTableFilters(table));
+    result.initDraft();
+    expect(result.draftFilters.name.value).toBe('');
+    result.applyFilters();
+    const url = new URL(String(vi.mocked(router.visit).mock.calls[0][0]), window.location.origin);
+    const filtersParam = url.searchParams.get('filters');
+    expect(filtersParam ? JSON.parse(filtersParam) : []).toEqual(filters);
+    unmount();
+  });
+
+  it.each(['', 'people'])(
+    'resets pagination and replaces bracket filters for namespace %s',
+    (namespace) => {
+      const key = (field: string) => (namespace ? `${namespace}[${field}]` : field);
+      const url = new URL(window.location.href);
+      url.searchParams.set(key('cursor'), 'old-cursor');
+      url.searchParams.set(key('page'), '3');
+      url.searchParams.set(`${key('filters')}[0][key]`, 'name');
+      url.searchParams.set(`${key('filters')}[0][comparator]`, 'equals');
+      url.searchParams.set(`${key('filters')}[0][value]`, 'John');
+      url.searchParams.set('other[cursor]', 'keep-me');
+      window.history.replaceState({}, '', url);
+
+      const { result, unmount } = mountHook(() =>
+        useTableFilters({
+          meta: {
+            queryString: { filters: key('filters'), page: key('page'), cursor: key('cursor') },
+          },
+        }),
+      );
+
+      result.setDraftFilters({ name: { comparator: 'equals', value: 'Jane' } });
       result.applyFilters();
-      const url = new URL(String(vi.mocked(router.visit).mock.calls[0][0]), window.location.origin);
-      const filtersParam = url.searchParams.get('filters');
-      expect(filtersParam ? JSON.parse(filtersParam) : []).toEqual(filters);
+
+      const target = new URL(
+        String(vi.mocked(router.visit).mock.calls[0][0]),
+        window.location.origin,
+      );
+      expect(target.searchParams.has(key('cursor'))).toBe(false);
+      expect(target.searchParams.has(key('page'))).toBe(false);
+      expect(target.searchParams.get('other[cursor]')).toBe('keep-me');
+      expect(
+        Array.from(target.searchParams.keys()).some((param) =>
+          param.startsWith(`${key('filters')}[`),
+        ),
+      ).toBe(false);
+      expect(JSON.parse(target.searchParams.get(key('filters'))!)).toEqual([
+        { key: 'name', comparator: 'equals', value: 'Jane' },
+      ]);
+
+      result.clearFilters();
+      const cleared = new URL(
+        String(vi.mocked(router.visit).mock.calls[1][0]),
+        window.location.origin,
+      );
+      expect(cleared.searchParams.has(key('filters'))).toBe(false);
+      expect(cleared.searchParams.has(key('cursor'))).toBe(false);
       unmount();
     },
   );
-
-  it.each(['', 'people'])('resets pagination and replaces bracket filters for namespace %s', (namespace) => {
-    const key = (field: string) => (namespace ? `${namespace}[${field}]` : field);
-    const url = new URL(window.location.href);
-    url.searchParams.set(key('cursor'), 'old-cursor');
-    url.searchParams.set(key('page'), '3');
-    url.searchParams.set(`${key('filters')}[0][key]`, 'name');
-    url.searchParams.set(`${key('filters')}[0][comparator]`, 'equals');
-    url.searchParams.set(`${key('filters')}[0][value]`, 'John');
-    url.searchParams.set('other[cursor]', 'keep-me');
-    window.history.replaceState({}, '', url);
-
-    const { result, unmount } = mountHook(() =>
-      useTableFilters({
-        meta: { queryString: { filters: key('filters'), page: key('page'), cursor: key('cursor') } },
-      }),
-    );
-
-    result.setDraftFilters({ name: { comparator: 'equals', value: 'Jane' } });
-    result.applyFilters();
-
-    const target = new URL(String(vi.mocked(router.visit).mock.calls[0][0]), window.location.origin);
-    expect(target.searchParams.has(key('cursor'))).toBe(false);
-    expect(target.searchParams.has(key('page'))).toBe(false);
-    expect(target.searchParams.get('other[cursor]')).toBe('keep-me');
-    expect(Array.from(target.searchParams.keys()).some((param) => param.startsWith(`${key('filters')}[`))).toBe(false);
-    expect(JSON.parse(target.searchParams.get(key('filters'))!)).toEqual([
-      { key: 'name', comparator: 'equals', value: 'Jane' },
-    ]);
-
-    result.clearFilters();
-    const cleared = new URL(String(vi.mocked(router.visit).mock.calls[1][0]), window.location.origin);
-    expect(cleared.searchParams.has(key('filters'))).toBe(false);
-    expect(cleared.searchParams.has(key('cursor'))).toBe(false);
-    unmount();
-  });
 
   it('preserves null and empty-string filter values through initDraft and applyFilters', () => {
     const table: TableFilterSource = {
@@ -279,7 +299,9 @@ describe('useTableFilters hook', () => {
 
     expect(router.visit).not.toHaveBeenCalled();
     expect(applied).toEqual([{ key: 'role', comparator: 'equals', value: 'admin' }]);
-    expect(onFilterChange).toHaveBeenCalledWith([{ key: 'role', comparator: 'equals', value: 'admin' }]);
+    expect(onFilterChange).toHaveBeenCalledWith([
+      { key: 'role', comparator: 'equals', value: 'admin' },
+    ]);
     unmount();
   });
 

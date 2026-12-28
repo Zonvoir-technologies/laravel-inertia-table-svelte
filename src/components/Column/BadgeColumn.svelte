@@ -15,9 +15,13 @@
 
   const displayValue = $derived(useDisplayValue(column, row));
   const badgeColor = $derived(resolveMeta(column.meta.colors, displayValue) ?? 'primary');
-  const badgeVariant = $derived(typeof column.meta.variant === 'string' ? column.meta.variant : 'outline');
+  const badgeVariant = $derived(
+    typeof column.meta.variant === 'string' ? column.meta.variant : 'outline',
+  );
   const mappedIcon = $derived(resolveMeta(column.meta.icons, displayValue));
-  const badgeIcon = $derived(mappedIcon ?? (typeof column.meta.icon === 'string' ? column.meta.icon : ''));
+  const badgeIcon = $derived(
+    mappedIcon ?? (typeof column.meta.icon === 'string' ? column.meta.icon : ''),
+  );
 </script>
 
 <CommonBadge variant={badgeVariant} color={badgeColor} icon={badgeIcon}>

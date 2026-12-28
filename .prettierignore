@@ -1,0 +1,5 @@
+dist
+.svelte-kit
+coverage
+package-lock.json
+packed

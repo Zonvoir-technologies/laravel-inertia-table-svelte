@@ -12,6 +12,28 @@ describe('Table Interactions', () => {
     vi.useRealTimers();
   });
 
+  it('activates row links with Enter and opens modified clicks separately', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const table: TableResource = {
+      name: 'users',
+      columns: [{ attribute: 'name', label: 'Name' }],
+      rows: [
+        { id: 1, name: 'Ada', _url: '/users/1' },
+        { id: 2, name: 'Ben' },
+      ],
+    };
+    const { container } = render(Table, { props: { table } });
+    const [linked, plain] = container.querySelectorAll('tbody tr');
+    expect(plain.querySelector('td')?.classList.contains('cursor-pointer')).toBe(false);
+    vi.mocked(router.visit).mockClear();
+    await fireEvent.keyDown(linked, { key: 'Enter' });
+    expect(router.visit).toHaveBeenCalledWith('/users/1', expect.any(Object));
+    await fireEvent.click(linked, { ctrlKey: true });
+    expect(open).toHaveBeenCalledWith('/users/1', '_blank', 'noopener,noreferrer');
+    expect(router.visit).toHaveBeenCalledTimes(1);
+    open.mockRestore();
+  });
+
   it('emits row and cell click events', () => {
     const onCellClick = vi.fn();
     const onRowClick = vi.fn();
@@ -155,8 +177,16 @@ describe('Table Interactions', () => {
     { flags: {}, preserveScroll: false, preserveState: false },
     { flags: { preserveScroll: true }, preserveScroll: true, preserveState: false },
     { flags: { preserveState: true }, preserveScroll: false, preserveState: true },
-    { flags: { preserveScroll: true, preserveState: true }, preserveScroll: true, preserveState: true },
-    { flags: { preserveScroll: false, preserveState: false }, preserveScroll: false, preserveState: false },
+    {
+      flags: { preserveScroll: true, preserveState: true },
+      preserveScroll: true,
+      preserveState: true,
+    },
+    {
+      flags: { preserveScroll: false, preserveState: false },
+      preserveScroll: false,
+      preserveState: false,
+    },
   ])('honors backend row URL flags: $flags', ({ flags, preserveScroll, preserveState }) => {
     const { container } = render(Table, {
       props: {
@@ -180,15 +210,29 @@ describe('Table Interactions', () => {
     { flags: {}, preserveScroll: false, preserveState: false },
     { flags: { preserveScroll: true }, preserveScroll: true, preserveState: false },
     { flags: { preserveState: true }, preserveScroll: false, preserveState: true },
-    { flags: { preserveScroll: true, preserveState: true }, preserveScroll: true, preserveState: true },
-    { flags: { preserveScroll: false, preserveState: false }, preserveScroll: false, preserveState: false },
+    {
+      flags: { preserveScroll: true, preserveState: true },
+      preserveScroll: true,
+      preserveState: true,
+    },
+    {
+      flags: { preserveScroll: false, preserveState: false },
+      preserveScroll: false,
+      preserveState: false,
+    },
   ])('honors backend column URL flags: $flags', ({ flags, preserveScroll, preserveState }) => {
     const { container } = render(Table, {
       props: {
         table: {
           name: 'Users',
           columns: [{ attribute: 'name', label: 'Name' }],
-          rows: [{ id: 1, name: 'Ada', _column_urls: { name: { url: '/users/1/edit', target: null, ...flags } } }],
+          rows: [
+            {
+              id: 1,
+              name: 'Ada',
+              _column_urls: { name: { url: '/users/1/edit', target: null, ...flags } },
+            },
+          ],
         },
       },
     });
@@ -245,7 +289,9 @@ describe('Table Interactions', () => {
       Array.from(container.querySelectorAll('th[data-column]')).map((h) => h.textContent?.trim()),
     ).toEqual(['Name']);
     expect(
-      Array.from(container.querySelectorAll('tbody td[data-column]')).map((c) => c.textContent?.trim()),
+      Array.from(container.querySelectorAll('tbody td[data-column]')).map((c) =>
+        c.textContent?.trim(),
+      ),
     ).toEqual(['Ada']);
   });
 
@@ -311,7 +357,9 @@ describe('Table Interactions', () => {
       }),
     );
 
-    const perPageSelect = container.querySelector('[data-test="rows-per-page-trigger"]') as HTMLSelectElement;
+    const perPageSelect = container.querySelector(
+      '[data-test="rows-per-page-trigger"]',
+    ) as HTMLSelectElement;
     fireEvent.change(perPageSelect, { target: { value: '25' } });
 
     expect(router.visit).toHaveBeenLastCalledWith(
@@ -350,7 +398,9 @@ describe('Table Interactions', () => {
 
     const { container } = render(Table, { props: { table } });
 
-    fireEvent.click(container.querySelector('th[data-column="provider"] [role="button"][aria-haspopup="menu"]')!);
+    fireEvent.click(
+      container.querySelector('th[data-column="provider"] [role="button"][aria-haspopup="menu"]')!,
+    );
     fireEvent.click(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')[1]);
 
     expect(router.visit).toHaveBeenLastCalledWith(
@@ -362,7 +412,9 @@ describe('Table Interactions', () => {
     );
 
     window.history.pushState({}, '', '/providers');
-    fireEvent.click(container.querySelector('th[data-column="abn"] [role="button"][aria-haspopup="menu"]')!);
+    fireEvent.click(
+      container.querySelector('th[data-column="abn"] [role="button"][aria-haspopup="menu"]')!,
+    );
     const abnMenuItems = document.body.querySelectorAll<HTMLElement>('[role="menuitem"]');
     fireEvent.click(abnMenuItems[abnMenuItems.length - 1]);
 
@@ -374,7 +426,9 @@ describe('Table Interactions', () => {
       }),
     );
 
-    fireEvent.click(container.querySelector('th[data-column="provider"] [role="button"][aria-haspopup="menu"]')!);
+    fireEvent.click(
+      container.querySelector('th[data-column="provider"] [role="button"][aria-haspopup="menu"]')!,
+    );
     fireEvent.click(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')[2]);
 
     expect(container.querySelector('th[data-column="provider"]')?.className).toContain('sticky');
@@ -388,7 +442,13 @@ describe('Table Interactions', () => {
         table: {
           name: 'providers',
           meta: {
-            queryString: { columns: 'columns', page: 'page', perPage: 'perPage', cursor: 'cursor', search: 'search' },
+            queryString: {
+              columns: 'columns',
+              page: 'page',
+              perPage: 'perPage',
+              cursor: 'cursor',
+              search: 'search',
+            },
           },
           columns: [
             { attribute: '_actions', label: 'Actions' },

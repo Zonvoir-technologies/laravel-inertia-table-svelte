@@ -10,10 +10,7 @@ export const defaultBreakpoints: Record<ScreenBreakpoint, number> = {
 
 export type UseScreenSizeOptions = {
   breakpoints?: Partial<Record<ScreenBreakpoint, number>> & Record<string, number>;
-  largeScreenBreakpoint?:
-    | ScreenBreakpoint
-    | number
-    | (() => ScreenBreakpoint | number);
+  largeScreenBreakpoint?: ScreenBreakpoint | number | (() => ScreenBreakpoint | number);
   defaultWidth?: number;
   defaultHeight?: number;
 };
@@ -77,8 +74,16 @@ export const setScreenSize = (width: number, height = 768): void => {
   sharedDimensions = { width, height };
   if (typeof window !== 'undefined') {
     try {
-      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: width });
-      Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: height });
+      Object.defineProperty(window, 'innerWidth', {
+        writable: true,
+        configurable: true,
+        value: width,
+      });
+      Object.defineProperty(window, 'innerHeight', {
+        writable: true,
+        configurable: true,
+        value: height,
+      });
     } catch {
       // In some environments, innerWidth might not be re-definable
     }
@@ -133,7 +138,8 @@ export function useScreenSize(
     sharedDimensions.width < resolveBreakpointValue(bp);
 
   const between = (min: ScreenBreakpoint | number, max: ScreenBreakpoint | number): boolean =>
-    sharedDimensions.width >= resolveBreakpointValue(min) && sharedDimensions.width < resolveBreakpointValue(max);
+    sharedDimensions.width >= resolveBreakpointValue(min) &&
+    sharedDimensions.width < resolveBreakpointValue(max);
 
   return {
     get width() {
@@ -146,7 +152,10 @@ export function useScreenSize(
       return sharedDimensions.width < (mergedBreakpoints.md ?? 768);
     },
     get isTablet() {
-      return sharedDimensions.width >= (mergedBreakpoints.md ?? 768) && sharedDimensions.width < (mergedBreakpoints.lg ?? 1024);
+      return (
+        sharedDimensions.width >= (mergedBreakpoints.md ?? 768) &&
+        sharedDimensions.width < (mergedBreakpoints.lg ?? 1024)
+      );
     },
     get isDesktop() {
       return sharedDimensions.width >= (mergedBreakpoints.lg ?? 1024);

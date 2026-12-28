@@ -119,12 +119,7 @@
     const mode = paginationMode;
     const more = hasMore;
 
-    if (
-      mode !== 'infinite' ||
-      !more ||
-      !sentinel ||
-      typeof IntersectionObserver === 'undefined'
-    ) {
+    if (mode !== 'infinite' || !more || !sentinel || typeof IntersectionObserver === 'undefined') {
       return;
     }
 
@@ -200,7 +195,11 @@
     }
   };
 
-  const computeCardInsertIndex = (fromIndex: number, targetIndex: number, position: 'top' | 'bottom' | null): number => {
+  const computeCardInsertIndex = (
+    fromIndex: number,
+    targetIndex: number,
+    position: 'top' | 'bottom' | null,
+  ): number => {
     if (position === 'bottom' && fromIndex > targetIndex) return targetIndex + 1;
     if (position === 'top' && fromIndex < targetIndex) return targetIndex - 1;
     return targetIndex;
@@ -227,9 +226,10 @@
     }
 
     const transferredCardId = event.dataTransfer?.getData('text/plain');
-    const cardId = transferredCardId !== undefined && transferredCardId !== ''
-      ? transferredCardId
-      : activeDragCardId;
+    const cardId =
+      transferredCardId !== undefined && transferredCardId !== ''
+        ? transferredCardId
+        : activeDragCardId;
 
     if (cardId === null || cardId === undefined || cardId === '') {
       resetDropState();

@@ -1,6 +1,10 @@
 <script module lang="ts">
   import type { Component } from 'svelte';
-  import type { FilterComponentProps, FilterDefinition, FilterDraftState } from '../../hooks/useTableFilters.svelte.js';
+  import type {
+    FilterComponentProps,
+    FilterDefinition,
+    FilterDraftState,
+  } from '../../hooks/useTableFilters.svelte.js';
 
   export type FilterEditorProps = {
     definition: FilterDefinition;
@@ -46,8 +50,7 @@
     if (definition.component) {
       if (typeof definition.component === 'string') {
         const resolved =
-          customComponentsProp?.[definition.component] ??
-          contextComponents?.[definition.component];
+          customComponentsProp?.[definition.component] ?? contextComponents?.[definition.component];
         if (resolved) {
           return resolved;
         }
@@ -59,10 +62,4 @@
   });
 </script>
 
-<EditorComponent
-  {definition}
-  {value}
-  {compact}
-  {onChange}
-  {onEnter}
-/>
+<EditorComponent {definition} {value} {compact} {onChange} {onEnter} />

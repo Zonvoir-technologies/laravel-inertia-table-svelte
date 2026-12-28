@@ -94,7 +94,9 @@ describe('CommonDateRangePicker', () => {
     expect(popover.className.split(/\s+/)).not.toContain('bg-slate-900');
     expect(popover.getAttribute('data-dark-mode')).toBe('disabled');
     expect(popover.getAttribute('style')).toContain('color-scheme: light');
-    const allClasses = Array.from(container.querySelectorAll('*')).flatMap((n) => Array.from(n.classList));
+    const allClasses = Array.from(container.querySelectorAll('*')).flatMap((n) =>
+      Array.from(n.classList),
+    );
     expect(allClasses.some((c) => c.startsWith('dark:'))).toBe(false);
   });
 });

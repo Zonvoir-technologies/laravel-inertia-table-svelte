@@ -1,5 +1,10 @@
 <script module lang="ts">
-  import type { TableColumn, TableDefinition, TableMetaValue, TableResource } from '../types/table.js';
+  import type {
+    TableColumn,
+    TableDefinition,
+    TableMetaValue,
+    TableResource,
+  } from '../types/table.js';
   import type { TableApi } from '../hooks/useTable.svelte.js';
 
   export type ToggleColumnsDropdownProps = {
@@ -7,9 +12,10 @@
     allColumns?: TableColumn[];
     isColumnVisible: (attribute: string) => boolean;
     reorderable?: boolean;
-    tableApi?: TableApi | Pick<TableApi, 'reorderColumns'>;
+    tableApi?: Pick<TableApi, 'reorderColumns' | 'clearColumnOrder'>;
     table?: TableDefinition | TableResource;
     onToggle?: (attribute: string) => void;
+    onError?: (message: string) => void;
     onReorder?: (columns: string[]) => void;
   };
 </script>
@@ -20,6 +26,7 @@
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
   import { useTableConfiguration } from '../config/tableConfig.svelte.js';
+  import { router } from '@inertiajs/svelte';
   import { useColumnPersistence } from '../hooks/useColumnPersistence.svelte.js';
 
   let {
@@ -30,6 +37,7 @@
     tableApi,
     table,
     onToggle,
+    onError,
     onReorder,
   }: ToggleColumnsDropdownProps = $props();
 
@@ -43,6 +51,7 @@
 
   const { persistColumnOrder, resetColumnOrder } = useColumnPersistence(() => ({
     table,
+    onError,
   }));
 
   let search = $state('');
@@ -50,9 +59,7 @@
   let dropTargetAttr = $state<string | null>(null);
   let dropPosition = $state<'before' | 'after' | null>(null);
 
-  const activeColumnsList = $derived(
-    allColumns && allColumns.length > 0 ? allColumns : columns,
-  );
+  const activeColumnsList = $derived(allColumns && allColumns.length > 0 ? allColumns : columns);
 
   const filteredColumns = $derived.by(() => {
     const term = search.trim().toLowerCase();
@@ -143,7 +150,7 @@
   };
 
   const handleReset = async (): Promise<void> => {
-    await resetColumnOrder();
+    if (!(await resetColumnOrder())) return;
 
     const metaCols = table?.meta?.columns;
     const originalOrder = Array.isArray(metaCols)
@@ -165,6 +172,9 @@
         tableApi.reorderColumns(originalOrder);
       }
     }
+
+    tableApi?.clearColumnOrder?.();
+    if (table) router.reload();
   };
 </script>
 
@@ -180,107 +190,104 @@
     >
       {tableConfig.labels.columns}
     </CommonButton>
-    {/snippet}
+  {/snippet}
 
   <div class={tableConfig.classes.dropdownHeader}>
-      {tableConfig.labels.toggleColumns}
-    </div>
+    {tableConfig.labels.toggleColumns}
+  </div>
 
-    <div class={tableConfig.classes.dropdownSearchWrapper}>
-      <input
-        value={search}
-        type="search"
-        class={tableConfig.classes.dropdownSearchInput}
-        placeholder={tableConfig.labels.toggleColumnSearch}
-        oninput={(e) => {
-          search = e.currentTarget.value;
+  <div class={tableConfig.classes.dropdownSearchWrapper}>
+    <input
+      value={search}
+      type="search"
+      class={tableConfig.classes.dropdownSearchInput}
+      placeholder={tableConfig.labels.toggleColumnSearch}
+      oninput={(e) => {
+        search = e.currentTarget.value;
+      }}
+      onclick={(e) => e.stopPropagation()}
+    />
+  </div>
+
+  <div class="max-h-72 overflow-y-auto py-1">
+    {#each filteredColumns as column (column.attribute)}
+      <div
+        draggable={canReorder ? true : undefined}
+        tabindex="0"
+        class={[
+          tableConfig.classes.dropdownItem,
+          canReorder ? tableConfig.classes.reorderDropdownItem : '',
+          canReorder && draggedAttr === column.attribute
+            ? tableConfig.classes.reorderDraggingHeaderCell
+            : '',
+          canReorder && dropTargetAttr === column.attribute && dropPosition === 'before'
+            ? tableConfig.classes.reorderDropTargetTop
+            : '',
+          canReorder && dropTargetAttr === column.attribute && dropPosition === 'after'
+            ? tableConfig.classes.reorderDropTargetBottom
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        role="menuitemcheckbox"
+        aria-checked={isColumnVisible(column.attribute)}
+        ondragstart={canReorder ? (e) => onDragStart(e, column.attribute) : undefined}
+        ondragover={canReorder ? (e) => onDragOver(e, column.attribute) : undefined}
+        ondragleave={canReorder ? (e) => onDragLeave(e, column.attribute) : undefined}
+        ondrop={canReorder ? (e) => onDrop(e, column.attribute) : undefined}
+        ondragend={canReorder ? onDragEnd : undefined}
+        onclick={() => onToggle?.(column.attribute)}
+        onkeydown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggle?.(column.attribute);
+          }
         }}
-        onclick={(e) => e.stopPropagation()}
-      />
-    </div>
-
-    <div class="max-h-72 overflow-y-auto py-1">
-      {#each filteredColumns as column (column.attribute)}
-        <div
-          draggable={canReorder ? true : undefined}
-          tabindex="0"
-          class={[
-            tableConfig.classes.dropdownItem,
-            canReorder ? tableConfig.classes.reorderDropdownItem : '',
-            canReorder && draggedAttr === column.attribute
-              ? tableConfig.classes.reorderDraggingHeaderCell
-              : '',
-            canReorder && dropTargetAttr === column.attribute && dropPosition === 'before'
-              ? tableConfig.classes.reorderDropTargetTop
-              : '',
-            canReorder && dropTargetAttr === column.attribute && dropPosition === 'after'
-              ? tableConfig.classes.reorderDropTargetBottom
-              : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          role="menuitemcheckbox"
-          aria-checked={isColumnVisible(column.attribute)}
-          ondragstart={canReorder ? (e) => onDragStart(e, column.attribute) : undefined}
-          ondragover={canReorder ? (e) => onDragOver(e, column.attribute) : undefined}
-          ondragleave={canReorder ? (e) => onDragLeave(e, column.attribute) : undefined}
-          ondrop={canReorder ? (e) => onDrop(e, column.attribute) : undefined}
-          ondragend={canReorder ? onDragEnd : undefined}
-          onclick={() => onToggle?.(column.attribute)}
-          onkeydown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onToggle?.(column.attribute);
-            }
-          }}
-        >
-          {#if canReorder}
-            <span
-              class={tableConfig.classes.dragHandle}
-              title={tableConfig.labels.dragToReorder}
-            >
-              {#if tableConfig.icons.dragHandle}
-                <CommonIcon icon={tableConfig.icons.dragHandle} class="h-3.5 w-3.5" />
-              {/if}
-            </span>
-          {/if}
-
-          <span class="truncate">{column.label}</span>
-
-          <span
-            class="ml-auto pl-2"
-            role="presentation"
-            onclick={(e) => e.stopPropagation()}
-            onkeydown={(e) => e.stopPropagation()}
-          >
-            <Switch
-              size="sm"
-              checked={isColumnVisible(column.attribute)}
-              onChange={() => onToggle?.(column.attribute)}
-            />
+      >
+        {#if canReorder}
+          <span class={tableConfig.classes.dragHandle} title={tableConfig.labels.dragToReorder}>
+            {#if tableConfig.icons.dragHandle}
+              <CommonIcon icon={tableConfig.icons.dragHandle} class="h-3.5 w-3.5" />
+            {/if}
           </span>
-        </div>
-      {/each}
+        {/if}
 
-      {#if filteredColumns.length === 0}
-        <div class={tableConfig.classes.dropdownEmpty}>
-          {tableConfig.labels.noColumnsFound}
-        </div>
-      {/if}
-    </div>
+        <span class="truncate">{column.label}</span>
 
-    {#if canReorder}
-      <div class="border-t border-slate-100 dark:border-slate-800 p-1.5">
-        <button
-          type="button"
-          class={tableConfig.classes.reorderResetButton}
-          onclick={(e) => {
-            e.stopPropagation();
-            void handleReset();
-          }}
+        <span
+          class="ml-auto pl-2"
+          role="presentation"
+          onclick={(e) => e.stopPropagation()}
+          onkeydown={(e) => e.stopPropagation()}
         >
-          {tableConfig.labels.resetOrder}
-        </button>
+          <Switch
+            size="sm"
+            checked={isColumnVisible(column.attribute)}
+            onChange={() => onToggle?.(column.attribute)}
+          />
+        </span>
+      </div>
+    {/each}
+
+    {#if filteredColumns.length === 0}
+      <div class={tableConfig.classes.dropdownEmpty}>
+        {tableConfig.labels.noColumnsFound}
       </div>
     {/if}
+  </div>
+
+  {#if canReorder}
+    <div class="border-t border-slate-100 dark:border-slate-800 p-1.5">
+      <button
+        type="button"
+        class={tableConfig.classes.reorderResetButton}
+        onclick={(e) => {
+          e.stopPropagation();
+          void handleReset();
+        }}
+      >
+        {tableConfig.labels.resetOrder}
+      </button>
+    </div>
+  {/if}
 </CommonDropdown>

@@ -27,7 +27,9 @@ describe('useActions', () => {
     const action: TableAction = { key: 'preview', type: 'custom', label: 'Preview' };
 
     result.performAction(action, ['a']);
-    expect(onCustomAction).toHaveBeenCalledWith(action, ['a'], expect.any(Function), { selectionMode: 'page' });
+    expect(onCustomAction).toHaveBeenCalledWith(action, ['a'], expect.any(Function), {
+      selectionMode: 'page',
+    });
     expect(result.isPerformingAction).toBe(true);
     expect(onExecuted).not.toHaveBeenCalled();
     expect(router.visit).not.toHaveBeenCalled();
@@ -85,10 +87,17 @@ describe('useActions', () => {
     result.clearSelection();
     expect(selected).toEqual(['a']);
 
-    result.performAction({ key: 'archive', label: 'Archive', type: 'action', endpoint: '/archive' });
+    result.performAction({
+      key: 'archive',
+      label: 'Archive',
+      type: 'action',
+      endpoint: '/archive',
+    });
     expect(router.visit).toHaveBeenCalledWith(
       '/archive',
-      expect.objectContaining({ data: expect.objectContaining({ keys: ['a'], selectionMode: 'all' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ keys: ['a'], selectionMode: 'all' }),
+      }),
     );
     unmount();
   });
@@ -115,7 +124,10 @@ describe('useActions', () => {
     expect(open).toHaveBeenCalledWith('https://example.test', '_blank', 'noopener,noreferrer');
     expect(router.visit).toHaveBeenCalledWith(
       '/action',
-      expect.objectContaining({ method: 'post', data: expect.objectContaining({ table: 'UsersTable', keys: ['a'] }) }),
+      expect.objectContaining({
+        method: 'post',
+        data: expect.objectContaining({ table: 'UsersTable', keys: ['a'] }),
+      }),
     );
     const options = vi.mocked(router.visit).mock.calls[0][1] as { onFinish: () => void };
     options.onFinish();
@@ -129,7 +141,12 @@ describe('useActions remaining branches', () => {
     const unavailable = mountHook(() => useActions(undefined));
     unavailable.result.toggleItem('*');
     expect(unavailable.result.selectedItems).toEqual([]);
-    unavailable.result.performAction({ key: 'run', label: 'Run', type: 'action', endpoint: '/run' });
+    unavailable.result.performAction({
+      key: 'run',
+      label: 'Run',
+      type: 'action',
+      endpoint: '/run',
+    });
     expect(router.visit).not.toHaveBeenCalled();
     unavailable.unmount();
 
@@ -201,7 +218,12 @@ describe('useActions remaining branches', () => {
     expect(onExecuted).toHaveBeenCalledWith({ action: noEndpoint });
     expect(onExecuted).toHaveBeenCalledWith({ action: customWithEndpoint });
 
-    result.performAction({ key: 'archive', label: 'Archive', type: 'action', endpoint: '/archive' });
+    result.performAction({
+      key: 'archive',
+      label: 'Archive',
+      type: 'action',
+      endpoint: '/archive',
+    });
     expect(result.isPerformingAction).toBe(true);
     expect(router.visit).toHaveBeenCalledWith(
       '/archive',
@@ -212,7 +234,9 @@ describe('useActions remaining branches', () => {
     const visitOptions = vi.mocked(router.visit).mock.calls.at(-1)?.[1] as { onFinish: () => void };
     visitOptions.onFinish();
     expect(result.isPerformingAction).toBe(false);
-    expect(onExecuted).toHaveBeenCalledWith({ action: expect.objectContaining({ key: 'archive' }) });
+    expect(onExecuted).toHaveBeenCalledWith({
+      action: expect.objectContaining({ key: 'archive' }),
+    });
     unmount();
   });
 });

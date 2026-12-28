@@ -5,10 +5,14 @@ import TableFilterButton from '../src/components/TableFilterButton.svelte';
 describe('TableFilterButton', () => {
   it('renders "Filters" when closed and "Hide filters" when open', () => {
     const { rerender } = render(TableFilterButton, { props: { open: false } });
-    expect(screen.getByRole('button', { name: 'Toggle table filters' })).toHaveTextContent('Filters');
+    expect(screen.getByRole('button', { name: 'Toggle table filters' })).toHaveTextContent(
+      'Filters',
+    );
 
     rerender({ open: true });
-    expect(screen.getByRole('button', { name: 'Toggle table filters' })).toHaveTextContent('Hide filters');
+    expect(screen.getByRole('button', { name: 'Toggle table filters' })).toHaveTextContent(
+      'Hide filters',
+    );
   });
 
   it('renders active count badge when activeCount > 0', () => {

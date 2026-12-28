@@ -9,7 +9,8 @@
     tableProps,
     providerConfig,
   }: {
-    mode?: 'full-slots' | 'empty-slot' | 'loading-slot' | 'filter-panel-slot' | 'provider-and-slots';
+    mode?:
+      'full-slots' | 'empty-slot' | 'loading-slot' | 'filter-panel-slot' | 'provider-and-slots';
     tableProps: TableProps<TableRow>;
     providerConfig?: TableConfiguration;
   } = $props();

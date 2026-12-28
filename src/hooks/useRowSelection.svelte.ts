@@ -4,14 +4,16 @@ import type { TableRow, TableRowKey } from '../types/table.js';
 
 export type SelectionMode = 'page' | 'all';
 
-export function useRowSelection<T extends TableRow = TableRow>(options: () => {
-  rows: T[];
-  rowSelectionKey: string | null;
-  selectable: boolean;
-  persistRowSelectionAcrossPages: boolean;
-  search: string;
-  filtersKey: string;
-}) {
+export function useRowSelection<T extends TableRow = TableRow>(
+  options: () => {
+    rows: T[];
+    rowSelectionKey: string | null;
+    selectable: boolean;
+    persistRowSelectionAcrossPages: boolean;
+    search: string;
+    filtersKey: string;
+  },
+) {
   let selectedRowSet = $state.raw<Set<TableRowKey>>(new SvelteSet<TableRowKey>());
   let selectionMode = $state<SelectionMode>('page');
 
@@ -74,14 +76,20 @@ export function useRowSelection<T extends TableRow = TableRow>(options: () => {
   };
 
   const rowsSignature = $derived(
-    options().rows.map((row: T): TableRowKey | null => rowKey(row)).join('\u001f'),
+    options()
+      .rows.map((row: T): TableRowKey | null => rowKey(row))
+      .join('\u001f'),
   );
   let prevRowsSignature = untrack(() => rowsSignature);
   let lastSearchSnapshot = untrack(() => options().search);
   let lastFiltersSnapshot = untrack(() => options().filtersKey);
 
   $effect(() => {
-    const { persistRowSelectionAcrossPages, search: currentSearch, filtersKey: currentFilters } = options();
+    const {
+      persistRowSelectionAcrossPages,
+      search: currentSearch,
+      filtersKey: currentFilters,
+    } = options();
     const sig = rowsSignature;
 
     const searchChanged = currentSearch !== lastSearchSnapshot;

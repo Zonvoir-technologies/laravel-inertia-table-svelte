@@ -64,10 +64,7 @@
         : `bg-red-100${darkState.isDark ? ' dark:bg-red-950' : ''}`,
     ].join(' ')}
   >
-    <CommonIcon
-      icon={explicitIcon || defaultIconComponent}
-      class={iconClasses}
-    />
+    <CommonIcon icon={explicitIcon || defaultIconComponent} class={iconClasses} />
   </span>
 {:else}
   <span>{label}</span>

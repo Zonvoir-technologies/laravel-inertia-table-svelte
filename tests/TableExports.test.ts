@@ -139,7 +139,9 @@ describe('Table Exports', () => {
     const fetchPromise = new Promise<Response>((resolve) => {
       resolveFetch = resolve;
     });
-    const fetchMock = vi.fn<(_input: RequestInfo | URL, _init?: RequestInit) => Promise<Response>>(() => fetchPromise);
+    const fetchMock = vi.fn<(_input: RequestInfo | URL, _init?: RequestInit) => Promise<Response>>(
+      () => fetchPromise,
+    );
     const objectUrlMock = vi.fn(() => 'blob:export-url');
     const revokeObjectUrlMock = vi.fn();
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -181,7 +183,9 @@ describe('Table Exports', () => {
     fireEvent.click(document.body.querySelector<HTMLElement>('[role="menuitem"]')!);
 
     clickExportButton(container);
-    expect(document.body.querySelector<HTMLButtonElement>('[role="menuitem"]')?.disabled).toBe(true);
+    expect(document.body.querySelector<HTMLButtonElement>('[role="menuitem"]')?.disabled).toBe(
+      true,
+    );
 
     const request = fetchMock.mock.calls[0][1]!;
     const body = request.body as FormData;
@@ -214,7 +218,9 @@ describe('Table Exports', () => {
     );
     await fetchPromise;
     await vi.waitFor(() => {
-      expect(document.body.querySelector<HTMLButtonElement>('[role="menuitem"]')?.disabled).toBe(false);
+      expect(document.body.querySelector<HTMLButtonElement>('[role="menuitem"]')?.disabled).toBe(
+        false,
+      );
     });
     expect(anchorClick).toHaveBeenCalled();
     expect(objectUrlMock).toHaveBeenCalledOnce();
@@ -256,7 +262,11 @@ describe('Table Exports', () => {
   });
 
   it('shows default processing feedback for asynchronous exports and fallback copy for empty flash', async () => {
-    type VisitOptions = { onSuccess?: (page: never) => void; onFinish?: () => void; preserveState?: boolean };
+    type VisitOptions = {
+      onSuccess?: (page: never) => void;
+      onFinish?: () => void;
+      preserveState?: boolean;
+    };
 
     const table: TableResource = {
       name: 'Users',
@@ -274,10 +284,14 @@ describe('Table Exports', () => {
     const options = vi.mocked(router.visit).mock.calls[0]?.[1] as VisitOptions;
     expect(options.preserveState).toBe(true);
 
-    options.onSuccess?.({ props: { flash: { table_export: { title: '', message: '' } } } } as never);
+    options.onSuccess?.({
+      props: { flash: { table_export: { title: '', message: '' } } },
+    } as never);
     options.onFinish?.();
     await tick();
 
-    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain('Export started');
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      'Export started',
+    );
   });
 });

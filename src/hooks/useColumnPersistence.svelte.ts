@@ -27,6 +27,13 @@ export function useColumnPersistence(
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingResolve: ((saved: boolean) => void) | null = null;
 
+  let flushPending: (() => Promise<void>) | undefined;
+  $effect(() => () => {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      void flushPending?.();
+    }
+  });
   const cancelPending = (): void => {
     if (debounceTimer) {
       clearTimeout(debounceTimer);
@@ -38,12 +45,6 @@ export function useColumnPersistence(
       resolve(false);
     }
   };
-
-  $effect(() => {
-    return () => {
-      cancelPending();
-    };
-  });
 
   const resolveTableName = (): string => {
     const current = getOptions();
@@ -109,7 +110,7 @@ export function useColumnPersistence(
 
     return new Promise<boolean>((resolve) => {
       pendingResolve = resolve;
-      debounceTimer = setTimeout(async () => {
+      const save = async () => {
         debounceTimer = null;
         pendingResolve = null;
         const endpoint = sameOriginUrl(resolveEndpoint(false));
@@ -124,6 +125,7 @@ export function useColumnPersistence(
           const response = await fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',
+            keepalive: true,
             headers: jsonRequestHeaders(),
             body: JSON.stringify({
               table: tableName,
@@ -142,7 +144,9 @@ export function useColumnPersistence(
         } finally {
           isSaving = false;
         }
-      }, debounceMs);
+      };
+      debounceTimer = setTimeout(save, debounceMs);
+      flushPending = save;
     });
   };
 

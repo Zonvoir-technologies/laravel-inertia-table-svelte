@@ -7,11 +7,7 @@
     label?: string;
   }
 
-  let {
-    size = 'sm',
-    color = 'text-white',
-    label = 'Loading...',
-  }: SpinnerProps = $props();
+  let { size = 'sm', color = 'text-white', label = 'Loading...' }: SpinnerProps = $props();
 
   const sizeClasses: Record<SpinnerSize, string> = {
     sm: 'h-4 w-4 border-2',

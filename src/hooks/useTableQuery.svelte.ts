@@ -2,7 +2,8 @@ import { SvelteSet, SvelteURL } from 'svelte/reactivity';
 import { visitUrl, type VisitUrlOptions } from '../helpers/visitUrl.js';
 import type { TableDefinition, TableMetaValue } from '../types/table.js';
 
-export type QueryStateKey = 'columns' | 'cursor' | 'direction' | 'page' | 'perPage' | 'search' | 'sort' | 'sticky' | 'view';
+export type QueryStateKey =
+  'columns' | 'cursor' | 'direction' | 'page' | 'perPage' | 'search' | 'sort' | 'sticky' | 'view';
 export type QueryValue = string | number | string[] | null;
 
 export const currentLocationUrl = (): string =>
@@ -10,6 +11,7 @@ export const currentLocationUrl = (): string =>
 
 export function useTableQuery(getTable: () => TableDefinition) {
   let pendingUrl: string | null = null;
+  let latestVisit = 0;
 
   const queryKey = (key: QueryStateKey): string => {
     const tableDefinition = getTable();
@@ -87,20 +89,36 @@ export function useTableQuery(getTable: () => TableDefinition) {
     return `${url.pathname}${url.search}`;
   };
 
-  const visitWithQuery = (updates: Record<string, QueryValue>, options: VisitUrlOptions = {}): void => {
+  const baseUrl = () => pendingUrl ?? currentLocationUrl();
+  const visitWithQuery = (
+    updates: Record<string, QueryValue>,
+    options: VisitUrlOptions = {},
+  ): void => {
     const target = applyQueryUpdates(pendingUrl ?? currentLocationUrl(), updates);
-    pendingUrl = target;
+    navigate(target, options);
+  };
+
+  const navigate = (target: string, options: VisitUrlOptions = {}): void => {
+    let started = false;
+    let visitId = 0;
 
     const userOnFinish = options.onFinish;
     visitUrl(target, {
       ...options,
+      onStart: () => {
+        started = true;
+        visitId = ++latestVisit;
+        pendingUrl = target;
+        options.onStart?.();
+      },
       onFinish: () => {
-        if (pendingUrl === target) {
+        if (visitId === latestVisit) {
           pendingUrl = null;
         }
         userOnFinish?.();
       },
     });
+    if (!started) userOnFinish?.();
   };
 
   const currentQueryValue = (key: QueryStateKey): string | null => {
@@ -120,6 +138,8 @@ export function useTableQuery(getTable: () => TableDefinition) {
   };
 
   return {
+    baseUrl,
+    navigate,
     queryKey,
     queryKeyAliases,
     applyQueryUpdates,

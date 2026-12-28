@@ -11,17 +11,13 @@
 </script>
 
 <script lang="ts">
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
+  const tableConfig = $derived(useTableConfiguration());
   import CommonDatepicker, { type PresetItem } from '../Common/CommonDatepicker.svelte';
   import CommonDateRangePicker from '../Common/CommonDateRangePicker.svelte';
   import FilterWrapper from './FilterWrapper.svelte';
 
-  let {
-    definition,
-    value,
-    compact = false,
-    onChange,
-    onEnter,
-  }: DateFilterProps = $props();
+  let { definition, value, compact = false, onChange, onEnter }: DateFilterProps = $props();
 
   const isTimeEnabled = $derived(definition.type === 'datetime' || Boolean(definition.enableTime));
 
@@ -72,7 +68,7 @@
           {compact}
           ariaLabelStart="Filter value 1"
           ariaLabelEnd="Filter value 2"
-          placeholder="Select date range..."
+          placeholder={tableConfig.labels.selectDateRange}
           onChange={(val) => {
             if (Array.isArray(val)) update([val[0], val[1]]);
           }}
@@ -99,13 +95,11 @@
             clearable={definition.clearable ?? true}
             {compact}
             ariaLabel={count > 1 ? `Filter value ${index + 1}` : 'Filter value'}
-            placeholder={
-              count > 1
-                ? index === 0
-                  ? 'From date...'
-                  : 'To date...'
-                : `Filter ${definition.label.toLowerCase()}...`
-            }
+            placeholder={count > 1
+              ? index === 0
+                ? 'From date...'
+                : 'To date...'
+              : `Filter ${definition.label.toLowerCase()}...`}
             onChange={(val) => updateDatepickerValue(val, index, count, valueAt, update)}
             onPresetSelect={handlePresetSelect}
             onKeyDown={(e) => {

@@ -121,7 +121,14 @@
 
     const link: TableUrl | null = normalizedUrl;
 
-    if (!link?.url || link.target || !autoVisit || hasClickListener || event.defaultPrevented || usesBrowserNavigation(event, link)) {
+    if (
+      !link?.url ||
+      link.target ||
+      !autoVisit ||
+      hasClickListener ||
+      event.defaultPrevented ||
+      usesBrowserNavigation(event, link)
+    ) {
       return;
     }
 

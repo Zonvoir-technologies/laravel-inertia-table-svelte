@@ -72,7 +72,9 @@
   );
 
   const overflowCount = $derived(Math.max(0, imageUrls.length - visibleUrls.length));
-  const hasCustomDimensions = $derived(Boolean(image && (image.width !== null || image.height !== null)));
+  const hasCustomDimensions = $derived(
+    Boolean(image && (image.width !== null || image.height !== null)),
+  );
 
   const mediaClasses = $derived(
     image
@@ -93,7 +95,8 @@
     if (!image) return undefined;
     const parts: string[] = [];
     if (image.width !== null && image.width !== undefined) parts.push(`width: ${image.width}px`);
-    if (image.height !== null && image.height !== undefined) parts.push(`height: ${image.height}px`);
+    if (image.height !== null && image.height !== undefined)
+      parts.push(`height: ${image.height}px`);
     return parts.length > 0 ? parts.join('; ') : undefined;
   });
 
@@ -147,11 +150,7 @@
           />
         {/each}
         {#if overflowCount > 0}
-          <span
-            class={mediaClasses}
-            style={mediaStyle}
-            data-test="table-image-overflow"
-          >
+          <span class={mediaClasses} style={mediaStyle} data-test="table-image-overflow">
             +{overflowCount}
           </span>
         {/if}

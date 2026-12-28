@@ -52,7 +52,11 @@ describe('Column components', () => {
 
   it('DateColumn and DateTimeColumn format dates and respect config defaults', () => {
     const dateCol = createColumn({ attribute: 'born_on', type: 'date', meta: { format: 'Y-m-d' } });
-    const dtCol = createColumn({ attribute: 'created_at', type: 'datetime', meta: { format: 'Y-m-d H:i' } });
+    const dtCol = createColumn({
+      attribute: 'created_at',
+      type: 'datetime',
+      meta: { format: 'Y-m-d H:i' },
+    });
 
     render(ColumnHost, {
       props: { mode: 'dates', dateCol, dtCol },
@@ -94,7 +98,11 @@ describe('Column components', () => {
     const iconCol = createColumn({
       attribute: 'enabled',
       type: 'boolean',
-      meta: { displayAs: 'icon', trueIcon: 'heroicons:check-circle', falseIcon: 'heroicons:x-circle' },
+      meta: {
+        displayAs: 'icon',
+        trueIcon: 'heroicons:check-circle',
+        falseIcon: 'heroicons:x-circle',
+      },
     });
 
     const { container } = render(ColumnHost, {

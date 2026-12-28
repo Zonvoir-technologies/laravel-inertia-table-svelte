@@ -202,10 +202,7 @@
           />
         {/if}
         <span class="truncate">{column.label}</span>
-        <span
-          class={tableConfig.classes.kanbanColumnCount}
-          data-test="column-metric"
-        >
+        <span class={tableConfig.classes.kanbanColumnCount} data-test="column-metric">
           {column.metric}
         </span>
       </div>
@@ -213,11 +210,7 @@
       {#if metaBadges.length > 0}
         <div class="flex items-center gap-1">
           {#each metaBadges as meta (meta.key)}
-            <CommonBadge
-              size="xs"
-              variant="outline"
-              data-test={`col-meta-${meta.key}`}
-            >
+            <CommonBadge size="xs" variant="outline" data-test={`col-meta-${meta.key}`}>
               {meta.value}
             </CommonBadge>
           {/each}

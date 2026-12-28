@@ -64,34 +64,34 @@ describe('CommonDropdown positioning', () => {
       toJSON: () => ({}),
     });
 
-    const protoSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      if (this.getAttribute('role') === 'menu') {
+    const protoSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.getAttribute('role') === 'menu') {
+          return {
+            top: 0,
+            bottom: 150,
+            left: 0,
+            right: 220,
+            width: 220,
+            height: 150,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
         return {
-          top: 0,
-          bottom: 150,
-          left: 0,
-          right: 220,
-          width: 220,
-          height: 150,
-          x: 0,
-          y: 0,
+          top: 700,
+          bottom: 730,
+          left: 5,
+          right: 60,
+          width: 55,
+          height: 30,
+          x: 5,
+          y: 700,
           toJSON: () => ({}),
         } as DOMRect;
-      }
-      return {
-        top: 700,
-        bottom: 730,
-        left: 5,
-        right: 60,
-        width: 55,
-        height: 30,
-        x: 5,
-        y: 700,
-        toJSON: () => ({}),
-      } as DOMRect;
-    });
+      });
 
     fireEvent.click(triggerBtn);
     const menu = screen.getByRole('menu');

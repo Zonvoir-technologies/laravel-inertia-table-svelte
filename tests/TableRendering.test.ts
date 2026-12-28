@@ -123,12 +123,16 @@ describe('Table Rendering', () => {
     expect(badge).toHaveAttribute('data-color', 'blue');
     expect(badge.querySelector('[data-icon="heroicons:check-circle"]')).not.toBeNull();
     expect(container.querySelector('[data-test="zonvoir-table"]')?.className).toContain('zt-table');
-    expect(container.querySelector('[data-test="zonvoir-table"]')?.className.split(/\s+/)).not.toContain('group');
+    expect(
+      container.querySelector('[data-test="zonvoir-table"]')?.className.split(/\s+/),
+    ).not.toContain('group');
     expect(container.querySelector('thead')?.className).toContain('zt-table-head');
     expect(container.querySelector('tbody')?.className).toContain('zt-table-body');
     expect(container.querySelector('tbody tr')?.className).toContain('zt-table-row');
     expect(container.querySelector('tbody tr')?.className.split(/\s+/)).toContain('group');
-    expect(container.querySelector('tbody td[data-column="status"]')?.className).toContain('zt-table-cell');
+    expect(container.querySelector('tbody td[data-column="status"]')?.className).toContain(
+      'zt-table-cell',
+    );
 
     await rerender({
       table: {
@@ -178,7 +182,14 @@ describe('Table Rendering', () => {
           rows: [],
           hasFilters: true,
           filterLayout: 'header',
-          filters: [{ key: 'name', label: 'Name', type: 'text', comparators: [{ key: 'equals', label: 'Equals' }] }],
+          filters: [
+            {
+              key: 'name',
+              label: 'Name',
+              type: 'text',
+              comparators: [{ key: 'equals', label: 'Equals' }],
+            },
+          ],
         },
       },
     });
@@ -196,7 +207,14 @@ describe('Table Rendering', () => {
           rows: [],
           hasFilters: true,
           filterLayout: 'panel',
-          filters: [{ key: 'name', label: 'Name', type: 'text', comparators: [{ key: 'equals', label: 'Equals' }] }],
+          filters: [
+            {
+              key: 'name',
+              label: 'Name',
+              type: 'text',
+              comparators: [{ key: 'equals', label: 'Equals' }],
+            },
+          ],
         },
       },
     });
@@ -215,7 +233,14 @@ describe('Table Rendering', () => {
           columns: [{ attribute: 'name', label: 'Name' }],
           rows: [],
           hasFilters: true,
-          filters: [{ key: 'name', label: 'Name', type: 'text', comparators: [{ key: 'equals', label: 'Equals' }] }],
+          filters: [
+            {
+              key: 'name',
+              label: 'Name',
+              type: 'text',
+              comparators: [{ key: 'equals', label: 'Equals' }],
+            },
+          ],
         },
       },
     });
@@ -258,7 +283,14 @@ describe('Table Rendering', () => {
           selectable: false,
           hasFilters: true,
           filterLayout: 'header',
-          filters: [{ key: 'name', label: 'Name', type: 'text', comparators: [{ key: 'equals', label: 'Equals' }] }],
+          filters: [
+            {
+              key: 'name',
+              label: 'Name',
+              type: 'text',
+              comparators: [{ key: 'equals', label: 'Equals' }],
+            },
+          ],
           columns: [
             { attribute: 'name', label: 'Name' },
             { attribute: 'email', label: 'Email' },
@@ -279,14 +311,17 @@ describe('Table Rendering', () => {
   });
 
   it('supports inline editing in table cells and emits onCellUpdated and onEditError', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ok: true }),
-    } as Response).mockResolvedValueOnce({
-      ok: false,
-      status: 422,
-      json: async () => ({ errors: { value: 'The Name field is invalid.' } }),
-    } as Response);
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ ok: true }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 422,
+        json: async () => ({ errors: { value: 'The Name field is invalid.' } }),
+      } as Response);
 
     const onCellUpdated = vi.fn();
     const onEditError = vi.fn();
@@ -320,7 +355,9 @@ describe('Table Rendering', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-name"]')!);
-    await waitFor(() => expect(container.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(container.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const input = container.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     fireEvent.input(input, { target: { value: 'Ada Lovelace' } });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -339,7 +376,9 @@ describe('Table Rendering', () => {
     );
 
     fireEvent.click(container.querySelector('[data-test="editable-name"]')!);
-    await waitFor(() => expect(container.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(container.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const retryInput = container.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     fireEvent.input(retryInput, { target: { value: 'Bad' } });
     fireEvent.keyDown(retryInput, { key: 'Enter' });

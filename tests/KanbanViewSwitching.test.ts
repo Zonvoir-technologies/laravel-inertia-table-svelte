@@ -134,7 +134,9 @@ describe('Kanban View Switching & Table Integration', () => {
     const { container } = render(Table, { props: { table } });
 
     const emptyColumn = container.querySelector('[data-test="kanban-column-done"]')!;
-    expect(emptyColumn.querySelector('[data-test="kanban-empty-state"]')?.textContent).toContain('No employees found');
+    expect(emptyColumn.querySelector('[data-test="kanban-empty-state"]')?.textContent).toContain(
+      'No employees found',
+    );
     expect(container.querySelector('[data-test="kanban-board-columns"]')).not.toBeNull();
   });
 
@@ -149,9 +151,15 @@ describe('Kanban View Switching & Table Integration', () => {
 
     const { container } = render(Table, { props: { table, config: { darkMode: true } } });
 
-    const rootClasses = container.querySelector('[data-test="zonvoir-table"]')!.className.split(/\s+/);
-    const columnClasses = container.querySelector('[data-test="kanban-column-pending"]')!.className.split(/\s+/);
-    const cardClasses = container.querySelector('[data-test="kanban-card-1"]')!.className.split(/\s+/);
+    const rootClasses = container
+      .querySelector('[data-test="zonvoir-table"]')!
+      .className.split(/\s+/);
+    const columnClasses = container
+      .querySelector('[data-test="kanban-column-pending"]')!
+      .className.split(/\s+/);
+    const cardClasses = container
+      .querySelector('[data-test="kanban-card-1"]')!
+      .className.split(/\s+/);
 
     expect(rootClasses).toContain('bg-slate-950');
     expect(rootClasses).not.toContain('bg-white');
@@ -170,17 +178,19 @@ describe('Kanban View Switching & Table Integration', () => {
     const table = createBaseTableResource({
       views: { available: ['kanban'], active: 'kanban', default: 'kanban' },
     });
-    table.kanban!.cardColumns = [{
-      attribute: 'status',
-      label: 'Status',
-      type: 'badge',
-      sortable: false,
-      toggleable: true,
-      visible: true,
-      alignment: 'left',
-      meta: {},
-      editor: null,
-    }];
+    table.kanban!.cardColumns = [
+      {
+        attribute: 'status',
+        label: 'Status',
+        type: 'badge',
+        sortable: false,
+        toggleable: true,
+        visible: true,
+        alignment: 'left',
+        meta: {},
+        editor: null,
+      },
+    ];
     table.kanban!.columns[0].cards[0].values = { status: 'pending' };
     table.kanban!.columns[0].cards[0]._column_editing = {
       status: {
@@ -195,9 +205,15 @@ describe('Kanban View Switching & Table Integration', () => {
 
     const { container } = render(Table, { props: { table } });
 
-    fireEvent.click(container.querySelector('[data-test="kanban-card-1"] [data-test="editable-status"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull());
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!);
+    fireEvent.click(
+      container.querySelector('[data-test="kanban-card-1"] [data-test="editable-status"]')!,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull(),
+    );
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!,
+    );
 
     await waitFor(() =>
       expect(router.visit).toHaveBeenCalledWith(
@@ -210,7 +226,9 @@ describe('Kanban View Switching & Table Integration', () => {
         }),
       ),
     );
-    expect(container.querySelector('[data-test="kanban-column-pending"] [data-test="kanban-card-1"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-test="kanban-column-pending"] [data-test="kanban-card-1"]'),
+    ).not.toBeNull();
   });
 
   it('renders View Switcher when both Table and Kanban modes are available', () => {
@@ -332,7 +350,9 @@ describe('Kanban View Switching & Table Integration', () => {
       availableViews: ['table', 'kanban'],
       onUpdateActiveView,
     });
-    fireEvent.keyDown(container.querySelector('[data-test="view-switcher-kanban"]')!, { key: 'ArrowLeft' });
+    fireEvent.keyDown(container.querySelector('[data-test="view-switcher-kanban"]')!, {
+      key: 'ArrowLeft',
+    });
     expect(onUpdateActiveView).toHaveBeenNthCalledWith(2, 'table');
   });
 

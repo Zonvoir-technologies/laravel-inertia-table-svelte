@@ -27,17 +27,11 @@
   const tableConfig = $derived(useTableConfiguration());
 
   const filterRemoveIcon = $derived(
-    tableConfig?.icons?.filterRemove ??
-      tableConfig?.icons?.filterClose ??
-      'heroicons:x-mark',
+    tableConfig?.icons?.filterRemove ?? tableConfig?.icons?.filterClose ?? 'heroicons:x-mark',
   );
 
   const activeFiltersClass = $derived(
-    twMerge(
-      'flex flex-wrap gap-2 px-5 py-3',
-      tableConfig?.classes?.activeFilters,
-      className,
-    ),
+    twMerge('flex flex-wrap gap-2 px-5 py-3', tableConfig?.classes?.activeFilters, className),
   );
 
   const activeFilterTagClass = $derived(
@@ -50,8 +44,7 @@
   const getDefinition = (filter: ActiveFilterState) =>
     definitions.find((item) => item.key === filter.key);
 
-  const getLabel = (filter: ActiveFilterState) =>
-    getDefinition(filter)?.label ?? filter.key;
+  const getLabel = (filter: ActiveFilterState) => getDefinition(filter)?.label ?? filter.key;
 
   const getComparator = (filter: ActiveFilterState) => {
     const definition = getDefinition(filter);
@@ -66,7 +59,7 @@
     if (!definition) {
       return String(filter.value ?? '');
     }
-    return formatFilterValue(definition, filter.value);
+    return formatFilterValue(definition, filter.value, tableConfig.labels);
   };
 
   const description = (filter: ActiveFilterState) =>

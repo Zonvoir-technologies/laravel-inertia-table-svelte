@@ -40,37 +40,15 @@ export type TableApi<T extends TableRow = TableRow> = {
   isColumnSticky: (attribute: string) => boolean;
   setColumnSticky: (attribute: string, sticky: boolean) => void;
   toggleColumnSticky: (attribute: string) => void;
+  clearColumnOrder?: () => void;
   reorderColumns: (order: string[]) => void;
 };
 
-type DeepEqualValue = object | string | number | boolean | bigint | symbol | null | undefined;
-type DeepEqualRecord = Record<string, DeepEqualValue>;
-
-function deepEqual(a: DeepEqualValue, b: DeepEqualValue): boolean {
-  if (Object.is(a, b)) return true;
-  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) {
-      if (!deepEqual(a[i] as DeepEqualValue, b[i] as DeepEqualValue)) return false;
-    }
-    return true;
-  }
-  const keysA = Object.keys(a as DeepEqualRecord);
-  const keysB = Object.keys(b as DeepEqualRecord);
-  if (keysA.length !== keysB.length) return false;
-  for (const key of keysA) {
-    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
-    if (!deepEqual((a as DeepEqualRecord)[key], (b as DeepEqualRecord)[key])) return false;
-  }
-  return true;
-}
-
 function applyColumnOrder(columns: TableColumn[], order: string[] | null): TableColumn[] {
   if (!order || order.length === 0) return columns;
-  const columnMap = new SvelteMap(columns.map((c: TableColumn): [string, TableColumn] => [c.attribute, c]));
+  const columnMap = new SvelteMap(
+    columns.map((c: TableColumn): [string, TableColumn] => [c.attribute, c]),
+  );
   const reordered: TableColumn[] = [];
 
   for (const attr of order) {
@@ -98,10 +76,12 @@ function buildStateFromTable<T extends TableRow>(
     ? nextTable
     : normalizeTable(nextTable);
 
-  const nextColumns: TableDefinition<T>['columns'] = tableDefinition.columns.map((column: TableColumn): TableColumn => ({
-    ...column,
-    meta: { ...column.meta },
-  }));
+  const nextColumns: TableDefinition<T>['columns'] = tableDefinition.columns.map(
+    (column: TableColumn): TableColumn => ({
+      ...column,
+      meta: { ...column.meta },
+    }),
+  );
   const stateColumns = tableDefinition.state.columns;
   const tableVisibility: Record<string, boolean> =
     stateColumns && typeof stateColumns === 'object' && !Array.isArray(stateColumns)
@@ -169,9 +149,14 @@ export function useTable<T extends TableRow = TableRow>(
 
   $effect(() => {
     const nextTable = getTable();
-    if (prevTable !== nextTable && !deepEqual(prevTable, nextTable)) {
+    if (prevTable !== nextTable) {
       prevTable = nextTable;
-      state = buildStateFromTable(nextTable, columnVisibilityOverrides, columnOrderOverride, loadingValue);
+      state = buildStateFromTable(
+        nextTable,
+        columnVisibilityOverrides,
+        columnOrderOverride,
+        loadingValue,
+      );
     }
   });
 
@@ -207,7 +192,9 @@ export function useTable<T extends TableRow = TableRow>(
   };
 
   const setColumnVisibility = (attribute: string, visible: boolean): void => {
-    const column = state.columns.find((currentColumn: TableColumn): boolean => currentColumn.attribute === attribute);
+    const column = state.columns.find(
+      (currentColumn: TableColumn): boolean => currentColumn.attribute === attribute,
+    );
     if (!column || !column.toggleable) {
       return;
     }
@@ -222,7 +209,9 @@ export function useTable<T extends TableRow = TableRow>(
   };
 
   const toggleColumnVisibility = (attribute: string): void => {
-    const column = state.columns.find((currentColumn: TableColumn): boolean => currentColumn.attribute === attribute);
+    const column = state.columns.find(
+      (currentColumn: TableColumn): boolean => currentColumn.attribute === attribute,
+    );
     if (!column || !column.toggleable) {
       return;
     }
@@ -238,12 +227,16 @@ export function useTable<T extends TableRow = TableRow>(
   };
 
   const isColumnSticky = (attribute: string): boolean => {
-    const column = state.columns.find((currentColumn: TableColumn): boolean => currentColumn.attribute === attribute);
+    const column = state.columns.find(
+      (currentColumn: TableColumn): boolean => currentColumn.attribute === attribute,
+    );
     return Boolean(column?.sticky ?? column?.meta.defaultToSticky);
   };
 
   const setColumnSticky = (attribute: string, sticky: boolean): void => {
-    const column = state.columns.find((currentColumn: TableColumn): boolean => currentColumn.attribute === attribute);
+    const column = state.columns.find(
+      (currentColumn: TableColumn): boolean => currentColumn.attribute === attribute,
+    );
     if (!column || !(column.stickable ?? true)) {
       return;
     }
@@ -262,7 +255,9 @@ export function useTable<T extends TableRow = TableRow>(
   };
 
   const toggleColumnSticky = (attribute: string): void => {
-    const column = state.columns.find((currentColumn: TableColumn): boolean => currentColumn.attribute === attribute);
+    const column = state.columns.find(
+      (currentColumn: TableColumn): boolean => currentColumn.attribute === attribute,
+    );
     if (!column || !(column.stickable ?? true)) {
       return;
     }
@@ -290,7 +285,9 @@ export function useTable<T extends TableRow = TableRow>(
   };
 
   const visibleColumns = $derived(
-    state.columns.filter((column: TableColumn): boolean => state.columnVisibility[column.attribute] ?? column.visible),
+    state.columns.filter(
+      (column: TableColumn): boolean => state.columnVisibility[column.attribute] ?? column.visible,
+    ),
   );
 
   const hideableColumns = $derived(
@@ -335,6 +332,9 @@ export function useTable<T extends TableRow = TableRow>(
     isColumnSticky,
     setColumnSticky,
     toggleColumnSticky,
+    clearColumnOrder: () => {
+      columnOrderOverride = null;
+    },
     reorderColumns,
   };
 }

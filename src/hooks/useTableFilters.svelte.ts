@@ -1,7 +1,15 @@
 import type { Component } from 'svelte';
 import { SvelteSet, SvelteURL } from 'svelte/reactivity';
 import { router } from '@inertiajs/svelte';
-import type { TableResource, TableDefinition, TableRow, TableFilter, TableState, TableFilterLayout, TableMeta } from '../types/table.js';
+import type {
+  TableResource,
+  TableDefinition,
+  TableRow,
+  TableFilter,
+  TableState,
+  TableFilterLayout,
+  TableMeta,
+} from '../types/table.js';
 
 export type FilterScalarValue = string | number | boolean | null;
 export type FilterValue = FilterScalarValue | FilterScalarValue[];
@@ -119,6 +127,8 @@ export type ExtensibleTable<T extends TableRow = TableRow> = TableFilterSource<T
 };
 
 export interface UseTableFiltersOptions {
+  baseUrl?: () => string;
+  navigate?: (url: string) => void;
   autoVisit?: boolean;
   onFilterChange?: (filters: ActiveFilterState[]) => void;
 }
@@ -210,13 +220,20 @@ export function useTableFilters(
     const selected = activeFilters[index];
     if (!selected) return undefined;
     const sameCondition = (filter: FilterDraftState | undefined) =>
-      filter?.comparator === selected.comparator && JSON.stringify(filter.value) === JSON.stringify(selected.value);
+      filter?.comparator === selected.comparator &&
+      JSON.stringify(filter.value) === JSON.stringify(selected.value);
     const primary = draftFilters[selected.key];
     if (!sameCondition(primary)) {
       const nextExtras = [...extraConditions];
-      const extraIndex = nextExtras.findIndex((filter) => filter.key === selected.key && sameCondition(filter));
+      const extraIndex = nextExtras.findIndex(
+        (filter) => filter.key === selected.key && sameCondition(filter),
+      );
       if (extraIndex >= 0 && primary) {
-        nextExtras[extraIndex] = { key: selected.key, comparator: primary.comparator, value: primary.value };
+        nextExtras[extraIndex] = {
+          key: selected.key,
+          comparator: primary.comparator,
+          value: primary.value,
+        };
         extraConditions = nextExtras;
       }
       draftFilters = {
@@ -250,7 +267,8 @@ export function useTableFilters(
     overrideDraft?: Record<string, FilterDraftState> | ActiveFilterState[],
   ): ActiveFilterState[] => {
     const activeList: ActiveFilterState[] = [];
-    const sourceDraft = (overrideDraft && !Array.isArray(overrideDraft)) ? overrideDraft : draftFilters;
+    const sourceDraft =
+      overrideDraft && !Array.isArray(overrideDraft) ? overrideDraft : draftFilters;
 
     if (Array.isArray(overrideDraft)) {
       activeList.push(...overrideDraft);
@@ -294,18 +312,28 @@ export function useTableFilters(
     }
 
     const table = getTable();
-    if (activeList.some((filter) => {
-      const definition = filterDefinitions.find((item) => item.key === filter.key);
-      return definition && !isValidFilter(definition, filter);
-    })) return activeFilters;
+    if (
+      activeList.some((filter) => {
+        const definition = filterDefinitions.find((item) => item.key === filter.key);
+        return definition && !isValidFilter(definition, filter);
+      })
+    )
+      return activeFilters;
 
     const metaQuery = (table?.meta as TableFilterMeta | undefined)?.queryString;
-    const queryKey = (typeof metaQuery === 'object' && metaQuery?.filters)
-      ? metaQuery.filters
-      : (table?.name ? `${table.name}[filters]` : 'filters');
+    const queryKey =
+      typeof metaQuery === 'object' && metaQuery?.filters
+        ? metaQuery.filters
+        : table?.name
+          ? `${table.name}[filters]`
+          : 'filters';
 
+    const opts = getOptions();
     const currentUrl = new SvelteURL(
-      typeof window !== 'undefined' ? window.location.href : 'http://localhost',
+      typeof window !== 'undefined'
+        ? (opts?.baseUrl?.() ?? window.location.href)
+        : 'http://localhost',
+      typeof window !== 'undefined' ? window.location.origin : 'http://localhost',
     );
 
     Array.from(currentUrl.searchParams.keys())
@@ -313,29 +341,32 @@ export function useTableFilters(
       .forEach((k) => currentUrl.searchParams.delete(k));
 
     if (activeList.length > 0) {
-      currentUrl.searchParams.set(
-        queryKey,
-        JSON.stringify(activeList),
-      );
+      currentUrl.searchParams.set(queryKey, JSON.stringify(activeList));
     } else {
       currentUrl.searchParams.delete(queryKey);
     }
 
-    const pageKey = (typeof metaQuery === 'object' && metaQuery?.page)
-      ? metaQuery.page
-      : (table?.name ? `${table.name}[page]` : 'page');
+    const pageKey =
+      typeof metaQuery === 'object' && metaQuery?.page
+        ? metaQuery.page
+        : table?.name
+          ? `${table.name}[page]`
+          : 'page';
     currentUrl.searchParams.delete(pageKey);
-    const cursorKey = (typeof metaQuery === 'object' && metaQuery?.cursor)
-      ? metaQuery.cursor
-      : (table?.name ? `${table.name}[cursor]` : 'cursor');
+    const cursorKey =
+      typeof metaQuery === 'object' && metaQuery?.cursor
+        ? metaQuery.cursor
+        : table?.name
+          ? `${table.name}[cursor]`
+          : 'cursor';
     currentUrl.searchParams.delete(cursorKey);
 
-    const opts = getOptions();
     const shouldAutoVisit = opts?.autoVisit !== undefined ? opts.autoVisit : true;
 
     if (shouldAutoVisit) {
       const target = `${currentUrl.pathname}${currentUrl.search}`;
-      if (typeof router !== 'undefined' && typeof router.visit === 'function') {
+      if (opts?.navigate) opts.navigate(target);
+      else if (typeof router !== 'undefined' && typeof router.visit === 'function') {
         router.visit(target, {
           preserveState: true,
           preserveScroll: true,
@@ -388,14 +419,18 @@ const isNumericValue = (item: FilterScalarValue): boolean =>
   Number.isFinite(Number(item));
 
 const isIsoDate = (item: FilterScalarValue): boolean => {
-  if (typeof item !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item) || item.startsWith('0000')) return false;
+  if (typeof item !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item) || item.startsWith('0000'))
+    return false;
   const date = new Date(`${item}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === item;
 };
 
 const isIsoDateTime = (item: FilterScalarValue): boolean => {
   if (typeof item !== 'string' || item.startsWith('0000')) return false;
-  const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(item);
+  const match =
+    /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(
+      item,
+    );
   if (!match) return false;
   const [, datePart, hourStr, minStr, secStr = '00'] = match;
   if (!isIsoDate(datePart)) return false;
@@ -409,7 +444,10 @@ const isKnownOption = (item: FilterScalarValue, definition: FilterDefinition): b
   (typeof item === 'string' || typeof item === 'number') &&
   Boolean(definition.options?.some((option) => String(option.value) === String(item)));
 
-const filterValidators: Record<string, (item: FilterScalarValue, definition: FilterDefinition) => boolean> = {
+const filterValidators: Record<
+  string,
+  (item: FilterScalarValue, definition: FilterDefinition) => boolean
+> = {
   numeric: isNumericValue,
   date: isIsoDate,
   datetime: isIsoDateTime,
@@ -421,39 +459,73 @@ const filterValidators: Record<string, (item: FilterScalarValue, definition: Fil
 export function isValidFilter(definition: FilterDefinition, filter: FilterDraftState): boolean {
   const comparator = definition.comparators.find((c) => c.key === filter.comparator);
   if (!comparator) return false;
-  if (comparator.key === 'is_set' || comparator.key === 'is_not_set' || comparator.maxValues === 0) {
+  if (
+    comparator.key === 'is_set' ||
+    comparator.key === 'is_not_set' ||
+    comparator.maxValues === 0
+  ) {
     return true;
   }
   const max = comparator.maxValues === undefined ? 1 : comparator.maxValues;
   const min = comparator.minValues ?? 1;
   const value = filter.value;
-  if (value === null) return !!definition.nullable && ['equals', 'not_equals'].includes(comparator.key);
+  if (value === null)
+    return !!definition.nullable && ['equals', 'not_equals'].includes(comparator.key);
   const values = max === 1 ? [value] : value;
-  if (!Array.isArray(values) || values.length < min || (max !== null && values.length > max)) return false;
+  if (!Array.isArray(values) || values.length < min || (max !== null && values.length > max))
+    return false;
   const validator = filterValidators[definition.type];
-  if (!values.every((item) => {
-    if (Array.isArray(item) || item === null || item === undefined) return false;
-    return validator ? validator(item, definition) : (max === 1 || item !== '');
-  })) return false;
+  if (
+    !values.every((item) => {
+      if (Array.isArray(item) || item === null || item === undefined) return false;
+      return validator ? validator(item, definition) : max === 1 || item !== '';
+    })
+  )
+    return false;
   if (max === 2 && values.length === 2) {
-    return definition.type === 'numeric' ? Number(values[0]) <= Number(values[1]) : String(values[0]) <= String(values[1]);
+    return definition.type === 'numeric'
+      ? Number(values[0]) <= Number(values[1])
+      : String(values[0]) <= String(values[1]);
   }
   return true;
 }
 
-export function hasInvalidDraft(definitions: FilterDefinition[], draft: Record<string, FilterDraftState>, active: ActiveFilterState[] = []): boolean {
+export function hasInvalidDraft(
+  definitions: FilterDefinition[],
+  draft: Record<string, FilterDraftState>,
+  active: ActiveFilterState[] = [],
+): boolean {
   return definitions.some((definition) => {
     const filter = draft[definition.key];
-    return filter && filter.active !== false && (filter.active || filter.value === null || Array.isArray(filter.value) || hasFilterContent(filter.value) || active.some((item) => item.key === definition.key)) && !isValidFilter(definition, filter);
+    return (
+      filter &&
+      filter.active !== false &&
+      (filter.active ||
+        filter.value === null ||
+        Array.isArray(filter.value) ||
+        hasFilterContent(filter.value) ||
+        active.some((item) => item.key === definition.key)) &&
+      !isValidFilter(definition, filter)
+    );
   });
 }
 
-export function formatFilterValue(definition: FilterDefinition, value: FilterValue): string {
+export function formatFilterValue(
+  definition: FilterDefinition,
+  value: FilterValue,
+  labels = { filterNull: 'Null', filterYes: 'Yes', filterNo: 'No' },
+): string {
   const display = (item: FilterScalarValue): string => {
-    if (item === null) return 'Null';
-    if (definition.type === 'boolean') return item === true ? 'Yes' : 'No';
-    if (definition.type === 'set') return definition.options?.find((option) => String(option.value) === String(item))?.label ?? String(item);
+    if (item === null) return labels.filterNull;
+    if (definition.type === 'boolean') return item === true ? labels.filterYes : labels.filterNo;
+    if (definition.type === 'set')
+      return (
+        definition.options?.find((option) => String(option.value) === String(item))?.label ??
+        String(item)
+      );
     return String(item);
   };
-  return Array.isArray(value) ? value.map(display).join(definition.type === 'set' ? ', ' : ' \u2013 ') : display(value);
+  return Array.isArray(value)
+    ? value.map(display).join(definition.type === 'set' ? ', ' : ' \u2013 ')
+    : display(value);
 }

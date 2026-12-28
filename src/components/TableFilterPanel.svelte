@@ -13,6 +13,8 @@
     filters?: FilterDefinition[];
     value?: Record<string, FilterDraftState>;
     activeCount?: number;
+    baseUrl?: () => string;
+    navigate?: (url: string) => void;
     autoVisit?: boolean;
     filterSlots?: FilterSlotsMap;
     onOpenChange?: (val: boolean) => void;
@@ -46,6 +48,8 @@
     filters,
     value,
     activeCount: _activeCount,
+    baseUrl,
+    navigate,
     autoVisit = true,
     filterSlots: filterSlotsProp,
     onOpenChange,
@@ -58,7 +62,7 @@
 
   const filtersApi = useTableFilters(
     () => table,
-    () => ({ autoVisit, onFilterChange }),
+    () => ({ autoVisit, onFilterChange, baseUrl, navigate }),
   );
 
   const tableConfig = $derived(useTableConfiguration());
@@ -96,10 +100,8 @@
   });
 
   const panelBodyClasses = $derived.by(() => {
-    const custom =
-      tableConfig?.classes?.filterPanelBody || tableConfig?.classes?.filterDrawerBody;
-    const baseClasses =
-      'flex-1 min-h-0 overflow-y-auto px-5 py-2 divide-y divide-slate-100';
+    const custom = tableConfig?.classes?.filterPanelBody || tableConfig?.classes?.filterDrawerBody;
+    const baseClasses = 'flex-1 min-h-0 overflow-y-auto px-5 py-2 divide-y divide-slate-100';
     const darkClasses = darkState.isDark ? 'divide-slate-800' : '';
     return twMerge(baseClasses, darkClasses, custom);
   });
@@ -117,7 +119,9 @@
   const filtersLabel = $derived(tableConfig?.labels?.filters ?? 'Filters');
   const resetAllLabel = $derived(tableConfig?.labels?.resetAll ?? 'Reset All');
   const applyFiltersLabel = $derived(tableConfig?.labels?.applyFilters ?? 'Apply Filters');
-  const noFiltersLabel = $derived(tableConfig?.labels?.noFiltersAvailable ?? 'No filters available.');
+  const noFiltersLabel = $derived(
+    tableConfig?.labels?.noFiltersAvailable ?? 'No filters available.',
+  );
 
   const hideFiltersLabel = $derived.by(() => {
     const label = tableConfig?.labels?.closeFiltersPanel ?? tableConfig?.labels?.hideFilters;
@@ -174,9 +178,7 @@
   const resolvedFilters = $derived(
     filters && filters.length > 0 ? filters : filtersApi.filterDefinitions,
   );
-  const resolvedModelValue = $derived(
-    value !== undefined ? value : filtersApi.draftFilters,
-  );
+  const resolvedModelValue = $derived(value !== undefined ? value : filtersApi.draftFilters);
 
   const setResolvedModelValue = (val: Record<string, FilterDraftState>): void => {
     if (value !== undefined) {
@@ -251,7 +253,10 @@
     close();
   };
 
-  const handleSlotUpdate = (filter: FilterDefinition, rawVal: FilterValue | FilterDraftState | null): void => {
+  const handleSlotUpdate = (
+    filter: FilterDefinition,
+    rawVal: FilterValue | FilterDraftState | null,
+  ): void => {
     if (rawVal === null || rawVal === undefined || rawVal === '') {
       updateFilterValue(filter.key, null);
     } else if (typeof rawVal === 'object' && !Array.isArray(rawVal) && 'value' in rawVal) {
@@ -263,7 +268,11 @@
     }
   };
 
-  const slotTable = $derived((table ?? { resetAllFilters: handleReset }) as ExtensibleTable & { resetAllFilters: () => void });
+  const slotTable = $derived(
+    (table ?? { resetAllFilters: handleReset }) as ExtensibleTable & {
+      resetAllFilters: () => void;
+    },
+  );
 
   const getFilterSlot = (key: string) => {
     return (
@@ -283,15 +292,16 @@
     bind:this={panelRef}
     class={[panelClasses, darkState.isDark ? darkState.darkClass : ''].filter(Boolean).join(' ')}
     data-dark-mode={darkState.isDark ? 'enabled' : 'disabled'}
-    aria-label="Table filters"
+    aria-label={tableConfig.labels.tableFilters}
   >
-    <div
-      class={panelStickyClasses}
-      style={`max-height: ${availableHeight}`}
-    >
+    <div class={panelStickyClasses} style={`max-height: ${availableHeight}`}>
       <div class={panelHeaderClasses}>
         <div class="flex items-center gap-2">
-          <h3 class={darkState.isDark ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-slate-900'}>
+          <h3
+            class={darkState.isDark
+              ? 'text-sm font-semibold text-white'
+              : 'text-sm font-semibold text-slate-900'}
+          >
             {filtersLabel}
           </h3>
         </div>

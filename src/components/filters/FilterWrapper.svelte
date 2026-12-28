@@ -86,11 +86,7 @@
         <label class={field.labelClass}>{field.displayLabel}</label>
       </div>
       {#if field.canClear}
-        <button
-          type="button"
-          class={field.clearButtonClass}
-          onclick={() => onChange?.(null)}
-        >
+        <button type="button" class={field.clearButtonClass} onclick={() => onChange?.(null)}>
           {tableConfig.labels.clear}
         </button>
       {/if}
