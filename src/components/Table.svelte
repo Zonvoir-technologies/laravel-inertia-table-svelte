@@ -23,10 +23,7 @@
     TableState,
   } from '../types/table.js';
   import type { TableApi, TableState as UseTableState } from '../hooks/useTable.svelte.js';
-  import type {
-    CustomActionHandler,
-    UseActionsApi,
-  } from '../hooks/useActions.svelte.js';
+  import type { CustomActionHandler, UseActionsApi } from '../hooks/useActions.svelte.js';
   import type {
     CustomFilterComponentMap,
     CustomFilterRenderer,
@@ -47,10 +44,16 @@
     beforeActions?: Snippet;
     afterActions?: Snippet;
     'column-toggle'?: Snippet<[{ tableApi: TableApi<T> }]>;
-    exports?: Snippet<[{ table: TableDefinition<T>; selectedKeys: TableRowKey[]; state: TableState }]>;
+    exports?: Snippet<
+      [{ table: TableDefinition<T>; selectedKeys: TableRowKey[]; state: TableState }]
+    >;
     actions?: Snippet<[{ table: TableDefinition<T>; tableApi: TableApi<T> }]>;
-    'filter-button'?: Snippet<[{ table: TableDefinition<T>; open: boolean; toggle: () => void; tableApi: TableApi<T> }]>;
-    'filter-header'?: Snippet<[{ table: TableDefinition<T>; open: boolean; close: () => void; tableApi: TableApi<T> }]>;
+    'filter-button'?: Snippet<
+      [{ table: TableDefinition<T>; open: boolean; toggle: () => void; tableApi: TableApi<T> }]
+    >;
+    'filter-header'?: Snippet<
+      [{ table: TableDefinition<T>; open: boolean; close: () => void; tableApi: TableApi<T> }]
+    >;
     filters?: Snippet<
       [
         {
@@ -74,7 +77,9 @@
         },
       ]
     >;
-    table?: Snippet<[{ columns: TableColumn[]; rows: T[]; table: TableDefinition<T>; tableApi: TableApi<T> }]>;
+    table?: Snippet<
+      [{ columns: TableColumn[]; rows: T[]; table: TableDefinition<T>; tableApi: TableApi<T> }]
+    >;
     thead?: Snippet<
       [
         {
@@ -230,7 +235,8 @@
     renderRow?: TableSlots<T>['row'];
     renderCells?: Record<
       string,
-      Snippet<[{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]> | undefined
+      | Snippet<[{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]>
+      | undefined
     >;
     renderEmptyState?: TableSlots<T>['emptyState'];
     renderPagination?: TableSlots<T>['pagination'];
@@ -239,14 +245,21 @@
     onRowClick?: (row: T, column: TableColumn | null, event: MouseEvent) => void;
     onCellClick?: (payload: CellClickPayload<T>) => void;
     onCellUpdated?: (payload: CellUpdatedPayload<T>) => void;
+    onExportError?: (payload: import('./TableExports.svelte').ExportErrorPayload) => void;
     onEditError?: (message: string) => void;
     onSearchChange?: (value: string) => void;
     onPerPageChange?: (value: number) => void;
     onPageClick?: (url: string | null) => void;
     onFilterChange?: (filters: ActiveFilterState[]) => void;
+    onColumnOrderError?: (message: string) => void;
     onReorder?: (columns: string[]) => void;
     onViewChange?: (view: string) => void;
-    onCardMove?: (payload: { cardId: string | number; fromColumn: string; toColumn: string; card?: KanbanCardPayload }) => void;
+    onCardMove?: (payload: {
+      cardId: string | number;
+      fromColumn: string;
+      toColumn: string;
+      card?: KanbanCardPayload;
+    }) => void;
     onCardReorder?: (payload: { column: string; ids: Array<string | number> }) => void;
     onCardClick?: (payload: KanbanCardClickPayload) => void;
     onCardColumnClick?: (payload: KanbanCardColumnClickPayload) => void;
@@ -305,7 +318,11 @@
   import { twMerge } from 'tailwind-merge';
   import { useTable } from '../hooks/useTable.svelte.js';
   import { useActions, type CustomActionContext } from '../hooks/useActions.svelte.js';
-  import { useTableQuery, currentLocationUrl, type QueryValue } from '../hooks/useTableQuery.svelte.js';
+  import {
+    useTableQuery,
+    currentLocationUrl,
+    type QueryValue,
+  } from '../hooks/useTableQuery.svelte.js';
   import { useRowSelection } from '../hooks/useRowSelection.svelte.js';
   import { useStickyColumns } from '../hooks/useStickyColumns.svelte.js';
   import {
@@ -325,24 +342,19 @@
     TableUrl,
     TableUrlValue,
   } from '../types/table.js';
-  import {
-    provideTableConfiguration,
-    useTableDarkMode,
-  } from '../config/tableConfig.svelte.js';
+  import { provideTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
   import EmptyState from './EmptyState.svelte';
   import LoadingState from './LoadingState.svelte';
   import TableErrorState from './TableErrorState.svelte';
-  import CellValue from './CellValue.svelte';
-  import EditableValue from './EditableValue.svelte';
   import TablePaginationComponent from './TablePagination.svelte';
+  import TableToolbar from './TableToolbar.svelte';
   import TableBody from './TableBody.svelte';
-  import TableCell from './TableCell.svelte';
   import TableHeader from './TableHeader.svelte';
   import ToggleColumnsDropdown from './ToggleColumnsDropdown.svelte';
   import CommonCheckbox from './Common/CommonCheckbox.svelte';
   import TableBulkActions from './TableBulkActions.svelte';
   import TableExports from './TableExports.svelte';
-  import CommonIcon from './Common/CommonIcon.svelte';
+
   import TableFilterButton from './TableFilterButton.svelte';
   import TableFilterHeader from './TableFilterHeader.svelte';
   import TableFilterPanel from './TableFilterPanel.svelte';
@@ -362,9 +374,6 @@
 
   const columnAttribute = (column: TableColumn | string): string =>
     typeof column === 'string' ? column : column.attribute || column.key || column.name || '';
-
-  const hasEditor = (row: TableRow, column: TableColumn): boolean =>
-    Boolean(column.editor || row._column_editing?.[columnAttribute(column)]);
 
   let {
     table: tableProp = undefined,
@@ -413,11 +422,13 @@
     onRowClick,
     onCellClick,
     onCellUpdated,
+    onExportError,
     onEditError,
     onSearchChange,
     onPerPageChange,
     onPageClick,
     onFilterChange,
+    onColumnOrderError,
     onReorder,
     onViewChange,
     onCardMove,
@@ -552,7 +563,9 @@
   const toggleAllVisibleRows = selection.toggleAllVisibleRows;
 
   const bulkActions = $derived(
-    tableDefinition.actions.filter((action: TableAction): boolean => Boolean(action.bulk) && !action.hidden),
+    tableDefinition.actions.filter(
+      (action: TableAction): boolean => Boolean(action.bulk) && !action.hidden,
+    ),
   );
 
   const exportActions = $derived(
@@ -572,7 +585,13 @@
 
   const availableViews = $derived<string[]>(tableDefinition.views?.available ?? ['table']);
   let activeView = $state<string>(
-    untrack(() => tableDefinition.views?.active ?? defaultViewProp ?? tableDefinition.views?.default ?? 'table'),
+    untrack(
+      () =>
+        tableDefinition.views?.active ??
+        defaultViewProp ??
+        tableDefinition.views?.default ??
+        'table',
+    ),
   );
   let prevActiveViewProp: string | undefined = untrack(() => tableDefinition.views?.active);
 
@@ -586,7 +605,8 @@
 
   const hasMultipleViews = $derived(availableViews.length > 1);
 
-  const isColumnSticky = (column: TableColumn): boolean => tableApi.isColumnSticky(column.attribute);
+  const isColumnSticky = (column: TableColumn): boolean =>
+    tableApi.isColumnSticky(column.attribute);
 
   const sticky = useStickyColumns(() => ({
     tableElement,
@@ -609,6 +629,11 @@
     };
   });
 
+  let columnOrderError = $state<string | null>(null);
+  const reportOrderError = (message: string): void => {
+    columnOrderError = message;
+    onColumnOrderError?.(message);
+  };
   const hasRowClickListener = $derived(Boolean(onRowClick));
   const hasCellClickListener = $derived(Boolean(onCellClick));
 
@@ -619,6 +644,10 @@
       return;
     }
 
+    if (event.ctrlKey || event.metaKey || event.shiftKey) {
+      openExternalUrl(link.url, '_blank');
+      return;
+    }
     if (link.target) {
       openExternalUrl(link.url, link.target);
       return;
@@ -644,10 +673,6 @@
     onCellClick?.(payload);
   };
 
-  const handleForwardedCellClick = (payload: CellClickPayload<TableRow>): void => {
-    handleCellClick(payload as CellClickPayload<T>);
-  };
-
   const retryTable = (): void => {
     onRetry?.();
 
@@ -656,8 +681,11 @@
     }
   };
 
-  const { visitWithQuery, currentQueryValue } = useTableQuery(() => tableDefinition);
+  const { visitWithQuery, currentQueryValue, baseUrl, navigate, queryKeyAliases } = useTableQuery(
+    () => tableDefinition,
+  );
 
+  const visitFilters = (target: string): void => navigate(target, { replace: false });
   export const switchView = (view: string): void => {
     activeView = view;
     onViewChange?.(view);
@@ -740,7 +768,24 @@
     onPageClick?.(url);
 
     if (autoVisit && url) {
-      visitUrl(url);
+      if (baseUrl() === currentLocationUrl()) {
+        visitUrl(url);
+        return;
+      }
+      const parsed = new URL(url, window.location.origin);
+      const params = parsed.searchParams;
+      for (const key of ['cursor', 'page'] as const) {
+        const alias = [...queryKeyAliases(key), key].find((name) => params.has(name));
+        if (alias) {
+          visitWithQuery({ page: null, cursor: null, [key]: params.get(alias) });
+          return;
+        }
+      }
+      if (parsed.pathname === new URL(baseUrl(), window.location.origin).pathname) {
+        visitWithQuery({ page: null, cursor: null });
+        return;
+      }
+      navigate(url);
     }
   };
 
@@ -749,7 +794,9 @@
     return tableDefinition.columns
       .filter(
         (column: TableColumn): boolean =>
-          !activeVisible.some((visibleColumn: TableColumn): boolean => visibleColumn.attribute === column.attribute),
+          !activeVisible.some(
+            (visibleColumn: TableColumn): boolean => visibleColumn.attribute === column.attribute,
+          ),
       )
       .map((column: TableColumn): string => column.attribute);
   };
@@ -818,7 +865,9 @@
 
     if (autoVisit) {
       const nextStickies = visibleColumns
-        .filter((c) => (c.attribute === column.attribute ? nextSticky : tableApi.isColumnSticky(c.attribute)))
+        .filter((c) =>
+          c.attribute === column.attribute ? nextSticky : tableApi.isColumnSticky(c.attribute),
+        )
         .map((c) => c.attribute);
       visitWithQuery({
         sticky: nextStickies,
@@ -829,7 +878,10 @@
   const setSearch = (value: string): void => updateSearch(value);
   const setPerPage = (value: number): void => updatePerPage(value);
 
-  const setSort = (column: TableColumn | string | null, direction: 'asc' | 'desc' | null = 'asc'): void => {
+  const setSort = (
+    column: TableColumn | string | null,
+    direction: 'asc' | 'desc' | null = 'asc',
+  ): void => {
     const attribute: string | null = column === null ? null : columnAttribute(column);
     tableApi.setSort(attribute, direction);
 
@@ -865,7 +917,8 @@
   };
 
   const makeSticky = (column: TableColumn | string): Promise<void> => setColumnSticky(column, true);
-  const removeSticky = (column: TableColumn | string): Promise<void> => setColumnSticky(column, false);
+  const removeSticky = (column: TableColumn | string): Promise<void> =>
+    setColumnSticky(column, false);
 
   const reorderColumns = (order: string[]): void => {
     tableApi.reorderColumns(order);
@@ -896,7 +949,9 @@
 
     if (typeof nextState.sort === 'string' || nextState.sort === null) {
       const direction: 'asc' | 'desc' | null =
-        nextState.direction === 'asc' || nextState.direction === 'desc' ? nextState.direction : null;
+        nextState.direction === 'asc' || nextState.direction === 'desc'
+          ? nextState.direction
+          : null;
       tableApi.setSort(nextState.sort, direction);
       updates.sort = nextState.sort;
       updates.direction = nextState.sort === null ? null : direction;
@@ -904,7 +959,11 @@
       updates.cursor = null;
     }
 
-    if (nextState.columns && typeof nextState.columns === 'object' && !Array.isArray(nextState.columns)) {
+    if (
+      nextState.columns &&
+      typeof nextState.columns === 'object' &&
+      !Array.isArray(nextState.columns)
+    ) {
       Object.entries(nextState.columns).forEach(([attribute, visible]: [string, boolean]): void => {
         if (typeof visible === 'boolean') {
           tableApi.setColumnVisibility(attribute, visible);
@@ -916,7 +975,10 @@
 
     if (Array.isArray(nextState.sticky)) {
       tableDefinition.columns.forEach((column: TableColumn): void => {
-        tableApi.setColumnSticky(column.attribute, nextState.sticky?.includes(column.attribute) ?? false);
+        tableApi.setColumnSticky(
+          column.attribute,
+          nextState.sticky?.includes(column.attribute) ?? false,
+        );
       });
       void measureStickyOffsets();
       updates.sticky = nextState.sticky;
@@ -932,13 +994,18 @@
     }
 
     const visitId = hasSearchUpdate ? ++latestSearchVisit : latestSearchVisit;
-    visitWithQuery(updates, hasSearchUpdate ? {
-      onFinish: () => {
-        if (visitId === latestSearchVisit && !searchTimeoutId) {
-          searchDraft = null;
-        }
-      },
-    } : undefined);
+    visitWithQuery(
+      updates,
+      hasSearchUpdate
+        ? {
+            onFinish: () => {
+              if (visitId === latestSearchVisit && !searchTimeoutId) {
+                searchDraft = null;
+              }
+            },
+          }
+        : undefined,
+    );
   };
 
   const toggleItem = (key: TableRowKey | '*'): void => {
@@ -958,9 +1025,6 @@
     actionsApi.performAction(action, keys ?? selectedRowKeys, selectionMode);
   };
 
-  const cellValueFor = (row: T, column: TableColumn, rowIndex: number): TableCellValue =>
-    (column.type === 'serial-number' ? rowNumberStart + rowIndex : row[columnAttribute(column)]) as TableCellValue;
-
   const resolvedHeaderRenderers = $derived.by(() => {
     const map: Record<string, Snippet<[{ column: TableColumn }]> | undefined> = {
       ...(renderHeaders ?? {}),
@@ -978,14 +1042,17 @@
   const resolvedCellRenderers = $derived.by(() => {
     const map: Record<
       string,
-      Snippet<[{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]> | undefined
+      | Snippet<[{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]>
+      | undefined
     > = {
       ...(renderCells ?? {}),
     };
     if (slots) {
       for (const [key, val] of Object.entries(slots)) {
         if (key.startsWith('cell(') && key.endsWith(')') && typeof val === 'function') {
-          map[key] = val as Snippet<[{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]>;
+          map[key] = val as Snippet<
+            [{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]
+          >;
         }
       }
     }
@@ -1029,6 +1096,21 @@
   const loadingStateRenderer = $derived(renderLoadingState ?? slots?.loadingState);
   const tbodyRenderer = $derived(renderTbody ?? slots?.tbody);
   const rowRenderer = $derived(renderRow ?? slots?.row);
+  const sharedBodyProps = $derived({
+    columns: visibleColumns,
+    rows,
+    table: tableDefinition,
+    stickyOffsets,
+    stickySides,
+    rowNumberStart,
+    autoVisit,
+    hasCellClickListener,
+    hasRowClickListener,
+    onRowClick: handleRowClick,
+    onCellClick: handleCellClick,
+    onCellUpdated,
+    onEditError,
+  });
   const emptyStateRenderer = $derived(renderEmptyState ?? slots?.emptyState);
   const paginationRenderer = $derived(renderPagination ?? slots?.pagination);
 
@@ -1121,111 +1203,104 @@
     >
       <div class="zonvoir-table-wrapper flex w-full items-start overflow-hidden">
         <div class="flex min-w-0 flex-1 flex-col transition-all duration-300">
-          <header class={tableConfig.classes.toolbar}>
-            <h2 class="sr-only">{tableDefinition.name}</h2>
+          {#snippet customToolbar()}
+            {#if toolbarRenderer}{@render toolbarRenderer({
+                table: tableDefinition,
+                tableApi,
+              })}{/if}
+          {/snippet}
+          <TableToolbar
+            name={tableDefinition.name}
+            custom={toolbarRenderer ? customToolbar : undefined}
+            beforeSearch={beforeSearchSlot}
+            afterSearch={afterSearchSlot}
+            search={localSearch}
+            onSearch={updateSearch}
+          >
+            {@render beforeActionsSlot?.()}
 
-            {#if toolbarRenderer}
-              {@render toolbarRenderer({ table: tableDefinition, tableApi })}
+            {#if viewSwitcherRenderer}
+              {@render viewSwitcherRenderer({
+                activeView,
+                availableViews,
+                setView: switchView,
+              })}
+            {:else if hasMultipleViews}
+              <KanbanViewSwitcher {activeView} {availableViews} onUpdateActiveView={switchView} />
+            {/if}
+
+            {#if columnToggleRenderer}
+              {@render columnToggleRenderer({ tableApi })}
+            {:else if activeView === 'table' && showColumnToggle && hideableColumns.length > 0}
+              <ToggleColumnsDropdown
+                columns={hideableColumns}
+                allColumns={tableApi.columns ?? tableDefinition.columns}
+                isColumnVisible={tableApi.isColumnVisible}
+                reorderable={canReorderColumns}
+                table={tableDefinition}
+                {tableApi}
+                onToggle={toggleColumnVisibility}
+                onError={reportOrderError}
+                onReorder={handleReorder}
+              />
+            {/if}
+
+            {#if exportsRenderer}
+              {@render exportsRenderer({
+                table: tableDefinition,
+                selectedKeys: selectedRowKeys,
+                state: currentExportState(),
+              })}
             {:else}
-              <div class={tableConfig.classes.toolbarContent}>
-                <div class={tableConfig.classes.toolbarSearch}>
-                  {@render beforeSearchSlot?.()}
-                  <label class={[tableConfig.classes.search, 'group'].join(' ')}>
-                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 transition-colors group-focus-within:text-[var(--zt-primary,#64748b)]">
-                      <CommonIcon icon="search" class="h-4 w-4" />
-                    </span>
-                    <input
-                      name="search"
-                      value={localSearch}
-                      type="search"
-                      autocomplete="off"
-                      class={tableConfig.classes.searchInput}
-                      placeholder={tableConfig.labels.search}
-                      oninput={(e) => updateSearch(e.currentTarget.value)}
-                    />
-                  </label>
-                  {@render afterSearchSlot?.()}
-                </div>
+              <TableExports
+                onError={onExportError}
+                exports={exportActions}
+                selectedKeys={selectedRowKeys}
+                state={currentExportState()}
+              />
+            {/if}
 
-                <div class={tableConfig.classes.toolbarActions}>
-                  {@render beforeActionsSlot?.()}
-
-                  {#if viewSwitcherRenderer}
-                    {@render viewSwitcherRenderer({
-                      activeView,
-                      availableViews,
-                      setView: switchView,
-                    })}
-                  {:else if hasMultipleViews}
-                    <KanbanViewSwitcher
-                      {activeView}
-                      {availableViews}
-                      onUpdateActiveView={switchView}
-                    />
-                  {/if}
-
-                  {#if columnToggleRenderer}
-                    {@render columnToggleRenderer({ tableApi })}
-                  {:else if activeView === 'table' && showColumnToggle && hideableColumns.length > 0}
-                    <ToggleColumnsDropdown
-                      columns={hideableColumns}
-                      allColumns={tableApi.columns ?? tableDefinition.columns}
-                      isColumnVisible={tableApi.isColumnVisible}
-                      reorderable={canReorderColumns}
-                      table={tableDefinition}
-                      {tableApi}
-                      onToggle={toggleColumnVisibility}
-                      onReorder={handleReorder}
-                    />
-                  {/if}
-
-                  {#if exportsRenderer}
-                    {@render exportsRenderer({
-                      table: tableDefinition,
-                      selectedKeys: selectedRowKeys,
-                      state: currentExportState(),
-                    })}
-                  {:else}
-                    <TableExports
-                      exports={exportActions}
-                      selectedKeys={selectedRowKeys}
-                      state={currentExportState()}
-                    />
-                  {/if}
-
-                  {#if actionsRenderer}
-                    {@render actionsRenderer({ table: tableDefinition, tableApi })}
-                  {:else if bulkActions.length > 0}
-                    <div class={tableConfig.classes.bulkActions} data-test="bulk-actions">
-                      <TableBulkActions
-                        actions={bulkActions}
-                        table={tableDefinition}
-                        selectedKeys={selectedRowKeys}
-                        {selectionMode}
-                      />
-                    </div>
-                  {/if}
-
-                  {@render afterActionsSlot?.()}
-
-                  {#if filterButtonRenderer}
-                    {@render filterButtonRenderer({
-                      table: tableDefinition,
-                      open: isFiltersOpen,
-                      toggle: toggleFilters,
-                      tableApi,
-                    })}
-                  {:else if tableHasFilters}
-                    <TableFilterButton
-                      open={isFiltersOpen}
-                      table={tableDefinition}
-                      onToggle={toggleFilters}
-                    />
-                  {/if}
-                </div>
+            {#if actionsRenderer}
+              {@render actionsRenderer({ table: tableDefinition, tableApi })}
+            {:else if bulkActions.length > 0}
+              <div class={tableConfig.classes.bulkActions} data-test="bulk-actions">
+                <TableBulkActions
+                  actions={bulkActions}
+                  table={tableDefinition}
+                  selectedKeys={selectedRowKeys}
+                  {selectionMode}
+                />
               </div>
             {/if}
-          </header>
+
+            {@render afterActionsSlot?.()}
+
+            {#if filterButtonRenderer}
+              {@render filterButtonRenderer({
+                table: tableDefinition,
+                open: isFiltersOpen,
+                toggle: toggleFilters,
+                tableApi,
+              })}
+            {:else if tableHasFilters}
+              <TableFilterButton
+                open={isFiltersOpen}
+                table={tableDefinition}
+                onToggle={toggleFilters}
+              />
+            {/if}
+          </TableToolbar>
+          {#if columnOrderError}
+            <div
+              role="alert"
+              class="flex items-center justify-between px-4 py-2 text-sm text-red-600"
+            >
+              {columnOrderError}
+              <button type="button" onclick={() => (columnOrderError = null)}
+                >{tableConfig.labels.dismiss}</button
+              >
+            </div>
+          {/if}
 
           {#if (isFiltersOpen && tableFilterLayout === 'header') || filterHeaderRenderer}
             {#if filterHeaderRenderer}
@@ -1241,6 +1316,8 @@
                 table={tableDefinition}
                 {autoVisit}
                 onClose={closeFilters}
+                {baseUrl}
+                navigate={visitFilters}
                 onFilterChange={(filters) => onFilterChange?.(filters)}
               />
             {/if}
@@ -1257,7 +1334,7 @@
               {:else if tableDefinition.kanban}
                 <KanbanBoard
                   kanban={tableDefinition.kanban}
-                  table={tableDefinition}
+                  table={{ ...tableDefinition, columns }}
                   {autoVisit}
                   renderColumn={kanbanColumnRenderer}
                   renderHeader={kanbanHeaderRenderer}
@@ -1319,6 +1396,7 @@
                       onSort={sortColumn}
                       onStick={toggleColumnSticky}
                       onHide={hideColumn}
+                      onError={reportOrderError}
                       onReorder={handleReorder}
                       prefix={selectable ? selectionHeaderPrefix : undefined}
                     />
@@ -1334,7 +1412,10 @@
                       })}
                     </tbody>
                   {:else if isLoading}
-                    <LoadingState colspan={visibleColumnCount} message={tableConfig.labels.loading} />
+                    <LoadingState
+                      colspan={visibleColumnCount}
+                      message={tableConfig.labels.loading}
+                    />
                   {:else if tableError}
                     <TableErrorState
                       title={tableError.title}
@@ -1364,110 +1445,40 @@
                         selectedRows: selectedRowSet,
                         toggleRowSelection,
                       })}
-                    {:else}
-                      <TableBody
-                        columns={visibleColumns}
-                        {rows}
-                        table={tableDefinition}
-                        {stickyOffsets}
-                        {stickySides}
-                        {rowNumberStart}
-                        {autoVisit}
-                        {hasCellClickListener}
-                        {hasRowClickListener}
-                        onRowClick={handleRowClick}
-                        onCellClick={handleCellClick}
-                        {onCellUpdated}
-                        {onEditError}
-                      >
+                    {:else if rowRenderer}
+                      <TableBody {...sharedBodyProps}>
                         {#snippet renderRow({ row, rowIndex, columns: bodyCols })}
-                          {#if rowRenderer}
-                            {@render rowRenderer({
-                              row,
-                              rowIndex,
-                              columns: bodyCols,
-                              table: tableDefinition,
-                              tableApi,
-                            })}
-                          {:else}
-                            {#if selectable}
-                              <td
-                                class={[
-                                  tableConfig.classes.selectionCell,
-                                  rowKey(row) !== null && selectedRowSet.has(rowKey(row)!)
-                                    ? 'shadow-[inset_4px_0_0_0_rgb(209_213_219)]'
-                                    : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ')}
-                              >
-                                <CommonCheckbox
-                                  checked={rowKey(row) !== null && selectedRowSet.has(rowKey(row)!)}
-                                  disabled={row._selectable === false || rowKey(row) === null}
-                                  ariaLabel={tableConfig.labels.selectRow}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={() => toggleRowSelection(row)}
-                                />
-                              </td>
-                            {/if}
-                            {#each visibleColumns as column (column.attribute)}
-                              {@const value = cellValueFor(row, column, rowIndex)}
-                              {@const cellRenderer =
-                                resolvedCellRenderers[column.attribute] ??
-                                resolvedCellRenderers[`cell(${column.attribute})`]}
-                              <TableCell
-                                {column}
-                                {row}
-                                {value}
-                                clickable
-                                {autoVisit}
-                                hasClickListener={hasCellClickListener}
-                                stickyOffset={stickyOffsets[column.attribute]}
-                                stickySide={stickySides[column.attribute]}
-                                onClick={handleForwardedCellClick}
-                              >
-                                {#if cellRenderer}
-                                  {@render cellRenderer({ column, row, rowIndex, value })}
-                                {:else if hasEditor(row, column)}
-                                  <EditableValue
-                                    {column}
-                                    {row}
-                                    tableClass={typeof tableDefinition.meta.table === 'string' ? tableDefinition.meta.table : null}
-                                    tableName={tableDefinition.name}
-                                    {autoVisit}
-                                    onInteraction={(event) =>
-                                      handleForwardedCellClick({
-                                        name:
-                                          row._column_editing?.[columnAttribute(column)]?.emit ??
-                                          column.editor?.emit ??
-                                          'cell-click',
-                                        row,
-                                        column,
-                                        value,
-                                        event: event as MouseEvent,
-                                      })}
-                                    onUpdated={(payload) => onCellUpdated?.({ row, column, ...payload })}
-                                    onError={(message) => onEditError?.(message)}
-                                  >
-                                    {#snippet children({ row: editedRow })}
-                                      <CellValue
-                                        {column}
-                                        row={editedRow}
-                                        {rowIndex}
-                                        {rowNumberStart}
-                                      />
-                                    {/snippet}
-                                  </EditableValue>
-                                {:else}
-                                  <CellValue
-                                    {column}
-                                    {row}
-                                    {rowIndex}
-                                    {rowNumberStart}
-                                  />
-                                {/if}
-                              </TableCell>
-                            {/each}
+                          {@render rowRenderer({
+                            row,
+                            rowIndex,
+                            columns: bodyCols,
+                            table: tableDefinition,
+                            tableApi,
+                          })}
+                        {/snippet}
+                      </TableBody>
+                    {:else}
+                      <TableBody {...sharedBodyProps} renderCells={resolvedCellRenderers}>
+                        {#snippet renderRowPrefix({ row })}
+                          {#if selectable}
+                            <td
+                              class={[
+                                tableConfig.classes.selectionCell,
+                                rowKey(row) !== null && selectedRowSet.has(rowKey(row)!)
+                                  ? 'shadow-[inset_4px_0_0_0_rgb(209_213_219)]'
+                                  : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ')}
+                            >
+                              <CommonCheckbox
+                                checked={rowKey(row) !== null && selectedRowSet.has(rowKey(row)!)}
+                                disabled={row._selectable === false || rowKey(row) === null}
+                                ariaLabel={tableConfig.labels.selectRow}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={() => toggleRowSelection(row)}
+                              />
+                            </td>
                           {/if}
                         {/snippet}
                       </TableBody>
@@ -1544,6 +1555,8 @@
             table={tableDefinition}
             {autoVisit}
             onClose={closeFilters}
+            {baseUrl}
+            navigate={visitFilters}
             onFilterChange={(filters) => onFilterChange?.(filters)}
           />
         </div>
@@ -1553,6 +1566,8 @@
           table={tableDefinition}
           {autoVisit}
           onClose={closeFilters}
+          {baseUrl}
+          navigate={visitFilters}
           onFilterChange={(filters) => onFilterChange?.(filters)}
         />
       {/if}

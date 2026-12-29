@@ -3,7 +3,18 @@ import { normalizeTable } from '../helpers/normalizeTable.js';
 import { isTableDefinition } from '../helpers/isTableDefinition.js';
 import { visitUrl } from '../helpers/visitUrl.js';
 import { openExternalUrl, safeNavigationUrl, sameOriginUrl } from '../helpers/safeUrl.js';
-import type { TableAction, TableDefinition, TableMetaValue, TableResource, TableRow, TableRowKey, TableUrl } from '../types/table.js';
+import type {
+  TableAction,
+  TableDefinition,
+  TableMetaValue,
+  TableResource,
+  TableRow,
+  TableRowKey,
+  TableUrl,
+} from '../types/table.js';
+
+export const canFollowActionLink = (action: TableAction): boolean =>
+  Boolean(action.url?.url && !action.confirm && (action.url.method ?? 'get') === 'get');
 
 export const usesBrowserNavigation = (event: MouseEvent, link?: TableUrl | null): boolean =>
   Boolean(link?.download) || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0;
@@ -76,7 +87,11 @@ export type UseActionsApi = {
   readonly allItemsAreSelected: boolean;
   toggleItem: (key: TableRowKey | '*') => void;
   clearSelection: () => void;
-  performAction: (action: TableAction, keys?: TableRowKey[], selectionMode?: ActionSelectionMode) => void;
+  performAction: (
+    action: TableAction,
+    keys?: TableRowKey[],
+    selectionMode?: ActionSelectionMode,
+  ) => void;
 };
 
 const normalizeCurrentTable = <T extends TableRow>(
@@ -137,12 +152,12 @@ export const executeTableAction = ({
   if (action.url?.url) {
     const url = safeNavigationUrl(action.url.url);
     if (!url) return;
-    if (action.url.download) {
+    if (action.url.download && (action.url.method ?? 'get') === 'get') {
       triggerDownload(url);
       onExecuted?.({ action });
       return;
     }
-    if (action.url.target) {
+    if (action.url.target && (action.url.method ?? 'get') === 'get') {
       openExternalUrl(url, action.url.target);
       onExecuted?.({ action });
       return;
@@ -188,7 +203,11 @@ export const executeTableAction = ({
 };
 
 export function useActions<T extends TableRow = TableRow>(
-  table: TableResource<T> | TableDefinition<T> | undefined | (() => TableResource<T> | TableDefinition<T> | undefined),
+  table:
+    | TableResource<T>
+    | TableDefinition<T>
+    | undefined
+    | (() => TableResource<T> | TableDefinition<T> | undefined),
   options: UseActionsOptions | (() => UseActionsOptions) = {},
 ): UseActionsApi {
   const getTable = () => (typeof table === 'function' ? table() : table);
@@ -198,7 +217,8 @@ export function useActions<T extends TableRow = TableRow>(
   let loadingAction = $state<string | null>(null);
 
   const setLoadingAction: LoadingActionSetter = (valueOrUpdater) => {
-    loadingAction = typeof valueOrUpdater === 'function' ? valueOrUpdater(loadingAction) : valueOrUpdater;
+    loadingAction =
+      typeof valueOrUpdater === 'function' ? valueOrUpdater(loadingAction) : valueOrUpdater;
   };
 
   const currentTable = $derived(normalizeCurrentTable(getTable()));
@@ -217,7 +237,8 @@ export function useActions<T extends TableRow = TableRow>(
   const activeSelectedKeys = $derived(getOptions().selectedKeys ?? selectedItems);
 
   const allItemsAreSelected = $derived(
-    selectableKeys.length > 0 && selectableKeys.every((key: TableRowKey): boolean => activeSelectedKeys.includes(key)),
+    selectableKeys.length > 0 &&
+      selectableKeys.every((key: TableRowKey): boolean => activeSelectedKeys.includes(key)),
   );
 
   const toggleItem = (key: TableRowKey | '*'): void => {
@@ -226,7 +247,8 @@ export function useActions<T extends TableRow = TableRow>(
     }
 
     if (key === '*') {
-      const allSelected = selectableKeys.length > 0 && selectableKeys.every((k) => selectedItems.includes(k));
+      const allSelected =
+        selectableKeys.length > 0 && selectableKeys.every((k) => selectedItems.includes(k));
       selectedItems = allSelected ? [] : [...selectableKeys];
       return;
     }
@@ -248,7 +270,8 @@ export function useActions<T extends TableRow = TableRow>(
     selectionMode?: ActionSelectionMode,
   ): void => {
     const currentOptions = getOptions();
-    const resolvedKeys = keys ?? (currentOptions.selectedKeys ? [...currentOptions.selectedKeys] : [...selectedItems]);
+    const resolvedKeys =
+      keys ?? (currentOptions.selectedKeys ? [...currentOptions.selectedKeys] : [...selectedItems]);
     const resolvedMode = selectionMode ?? currentOptions.selectionMode ?? 'page';
 
     executeTableAction({

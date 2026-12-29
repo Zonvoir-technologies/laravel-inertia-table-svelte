@@ -1,7 +1,13 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
   import type { CustomActionContext, CustomActionHandler } from '../hooks/useActions.svelte.js';
-  import type { TableAction, TableDefinition, TableMetaValue, TableRow, TableRowKey } from '../types/table.js';
+  import type {
+    TableAction,
+    TableDefinition,
+    TableMetaValue,
+    TableRow,
+    TableRowKey,
+  } from '../types/table.js';
 
   export type ActionExecutionPayload = { action: TableAction; response?: TableMetaValue };
   type SelectionMode = 'page' | 'all';
@@ -24,12 +30,14 @@
 </script>
 
 <script lang="ts">
-  import { dispatchCustomAction, useCustomActionHandler, useTableContextStore } from '../hooks/useTableContext.svelte.js';
-  import { executeTableAction, usesBrowserNavigation } from '../hooks/useActions.svelte.js';
+  import { useCustomActionHandler, useTableContextStore } from '../hooks/useTableContext.svelte.js';
+  import { runActionClick } from '../hooks/actionRunner.js';
   import type { ButtonVariants } from '../types/table.js';
   import { safeNavigationUrl } from '../helpers/safeUrl.js';
   import CommonButton from './Common/CommonButton.svelte';
-  import TableActionConfirmDialog, { type TableActionConfirmDialogRef } from './TableActionConfirmDialog.svelte';
+  import TableActionConfirmDialog, {
+    type TableActionConfirmDialogRef,
+  } from './TableActionConfirmDialog.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import CommonTooltip from './Common/CommonTooltip.svelte';
   import CommonIcon from './Common/CommonIcon.svelte';
@@ -58,7 +66,9 @@
   let loadingAction = $state<string | null>(null);
   let actionConfirmDialogRef = $state<TableActionConfirmDialogRef | null>(null);
 
-  const setLoadingAction = (updater: string | null | ((prev: string | null) => string | null)): void => {
+  const setLoadingAction = (
+    updater: string | null | ((prev: string | null) => string | null),
+  ): void => {
     loadingAction = typeof updater === 'function' ? updater(loadingAction) : updater;
   };
 
@@ -66,7 +76,8 @@
   const visibleActions = $derived(actions.filter((action: TableAction): boolean => !action.hidden));
 
   const actionText = (action: TableAction): string => action.label || action.tooltip || action.key;
-  const showsButtonLabel = (action: TableAction): boolean => action.showLabel !== false && Boolean(action.label);
+  const showsButtonLabel = (action: TableAction): boolean =>
+    action.showLabel !== false && Boolean(action.label);
   const actionUrl = (action: TableAction): string | null => safeNavigationUrl(action.url?.url);
   const isDisabled = (action: TableAction): boolean =>
     Boolean(action.disabled) ||
@@ -81,67 +92,19 @@
     return action.url?.url ? 'link' : 'solid';
   };
 
-  const keyForRow = (): TableRowKey | null => {
-    const key: string | null | undefined = currentTable?.rowSelectionKey;
-
-    if (!key || !row) {
-      return null;
-    }
-
-    const value = row[key];
-
-    return typeof value === 'string' || typeof value === 'number' ? value : null;
-  };
-
-  const performAction = (action: TableAction): void => {
-    const keys: TableRowKey[] = row
-      ? [keyForRow()].filter((key): key is TableRowKey => key !== null)
-      : selectedKeys;
-
-    executeTableAction({
-      action,
+  const execute = (action: TableAction, event: MouseEvent): void =>
+    runActionClick(action, event, {
       table: currentTable,
-      keys,
+      row,
+      selectedKeys,
       selectionMode,
       setLoadingAction,
       onExecuted,
-      onCustom: (targetAction, targetKeys) =>
-        dispatchCustomAction({
-          action: targetAction,
-          keys: targetKeys,
-          setLoadingAction,
-          hasChildListener: Boolean(onCustomAction),
-          onCustomAction,
-          parentHandler: customActionHandler,
-          context: { selectionMode },
-          onExecuted,
-        }),
+      onCustomAction,
+      customActionHandler,
+      actionConfirmDialogRef,
+      isDisabled,
     });
-  };
-
-  const execute = (action: TableAction, event: MouseEvent): void => {
-    event.stopPropagation();
-
-    if (isDisabled(action)) {
-      event.preventDefault();
-      return;
-    }
-
-    if (action.url?.url && usesBrowserNavigation(event, action.url)) {
-      if (action.url.download && action.confirm && actionConfirmDialogRef?.confirm(action, performAction)) {
-        event.preventDefault();
-      }
-      return;
-    }
-
-    event.preventDefault();
-
-    if (actionConfirmDialogRef?.confirm(action, performAction)) {
-      return;
-    }
-
-    performAction(action);
-  };
 </script>
 
 {#if dropdown}
@@ -191,7 +154,12 @@
               close();
               execute(action, event);
             }}
-          >{#if action.icon}<CommonIcon icon={action.icon} class="h-4 w-4" />{/if}<span>{loadingAction === action.key ? tableConfig.labels.working : actionText(action)}</span></a>
+            >{#if action.icon}<CommonIcon icon={action.icon} class="h-4 w-4" />{/if}<span
+              >{loadingAction === action.key
+                ? tableConfig.labels.working
+                : actionText(action)}</span
+            ></a
+          >
         {:else}
           <button
             type="button"
@@ -203,7 +171,12 @@
               close();
               execute(action, event);
             }}
-          >{#if action.icon}<CommonIcon icon={action.icon} class="h-4 w-4" />{/if}<span>{loadingAction === action.key ? tableConfig.labels.working : actionText(action)}</span></button>
+            >{#if action.icon}<CommonIcon icon={action.icon} class="h-4 w-4" />{/if}<span
+              >{loadingAction === action.key
+                ? tableConfig.labels.working
+                : actionText(action)}</span
+            ></button
+          >
         {/if}
       {/each}
       {@render renderAfter?.({ close })}
@@ -229,7 +202,8 @@
           leadingIcon={action.icon ? action.icon : undefined}
           loading={loadingAction === action.key}
           onclick={(event) => execute(action, event)}
-        >{#if showsButtonLabel(action)}<span>{action.label}</span>{/if}</CommonButton>
+          >{#if showsButtonLabel(action)}<span>{action.label}</span>{/if}</CommonButton
+        >
       </CommonTooltip>
     {/each}
   </div>

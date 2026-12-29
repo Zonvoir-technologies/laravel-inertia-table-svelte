@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openExternalUrl, safeImageUrl, safeNavigationUrl, sameOriginUrl } from '../../src/helpers/safeUrl';
+import {
+  openExternalUrl,
+  safeImageUrl,
+  safeNavigationUrl,
+  sameOriginUrl,
+} from '../../src/helpers/safeUrl';
 
 describe('safeUrl helpers', () => {
   afterEach(() => vi.restoreAllMocks());

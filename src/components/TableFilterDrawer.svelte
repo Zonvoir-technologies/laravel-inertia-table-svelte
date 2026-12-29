@@ -13,6 +13,8 @@
     filters?: FilterDefinition[];
     value?: Record<string, FilterDraftState>;
     activeCount?: number;
+    baseUrl?: () => string;
+    navigate?: (url: string) => void;
     autoVisit?: boolean;
     teleport?: boolean;
     filterSlots?: FilterSlotsMap;
@@ -49,6 +51,8 @@
     filters,
     value,
     activeCount,
+    baseUrl,
+    navigate,
     autoVisit = true,
     teleport = true,
     filterSlots: filterSlotsProp,
@@ -62,7 +66,7 @@
 
   const filtersApi = useTableFilters(
     () => table,
-    () => ({ autoVisit, onFilterChange }),
+    () => ({ autoVisit, onFilterChange, baseUrl, navigate }),
   );
 
   const tableConfig = $derived(useTableConfiguration());
@@ -95,10 +99,8 @@
   });
 
   const drawerBodyClasses = $derived.by(() => {
-    const custom =
-      tableConfig?.classes?.filterDrawerBody ?? tableConfig?.classes?.filterPanelBody;
-    const baseClasses =
-      'flex-1 overflow-y-auto px-5 py-2 divide-y divide-slate-100';
+    const custom = tableConfig?.classes?.filterDrawerBody ?? tableConfig?.classes?.filterPanelBody;
+    const baseClasses = 'flex-1 overflow-y-auto px-5 py-2 divide-y divide-slate-100';
     const darkClasses = darkState.isDark ? 'divide-slate-800' : '';
     return twMerge(baseClasses, darkClasses, custom);
   });
@@ -118,7 +120,9 @@
   const resetAllLabel = $derived(tableConfig?.labels?.resetAll ?? 'Reset All');
   const cancelLabel = $derived(tableConfig?.labels?.cancelButton ?? 'Cancel');
   const applyFiltersLabel = $derived(tableConfig?.labels?.applyFilters ?? 'Apply Filters');
-  const noFiltersLabel = $derived(tableConfig?.labels?.noFiltersAvailable ?? 'No filters available.');
+  const noFiltersLabel = $derived(
+    tableConfig?.labels?.noFiltersAvailable ?? 'No filters available.',
+  );
 
   const hideFiltersLabel = $derived.by(() => {
     const label = tableConfig?.labels?.closeFiltersDrawer ?? tableConfig?.labels?.hideFilters;
@@ -167,9 +171,7 @@
   const resolvedFilters = $derived(
     filters && filters.length > 0 ? filters : filtersApi.filterDefinitions,
   );
-  const resolvedModelValue = $derived(
-    value !== undefined ? value : filtersApi.draftFilters,
-  );
+  const resolvedModelValue = $derived(value !== undefined ? value : filtersApi.draftFilters);
   const currentActiveCount = $derived(
     typeof activeCount === 'number' ? activeCount : filtersApi.activeCount,
   );
@@ -248,7 +250,10 @@
     close();
   };
 
-  const handleSlotUpdate = (filter: FilterDefinition, rawVal: FilterValue | FilterDraftState | null): void => {
+  const handleSlotUpdate = (
+    filter: FilterDefinition,
+    rawVal: FilterValue | FilterDraftState | null,
+  ): void => {
     if (rawVal === null || rawVal === undefined || rawVal === '') {
       updateFilterValue(filter.key, null);
     } else if (typeof rawVal === 'object' && !Array.isArray(rawVal) && 'value' in rawVal) {
@@ -260,7 +265,11 @@
     }
   };
 
-  const slotTable = $derived((table ?? { resetAllFilters: handleReset }) as ExtensibleTable & { resetAllFilters: () => void });
+  const slotTable = $derived(
+    (table ?? { resetAllFilters: handleReset }) as ExtensibleTable & {
+      resetAllFilters: () => void;
+    },
+  );
 
   const getFilterSlot = (key: string) => {
     return (
@@ -278,7 +287,12 @@
 {#if open}
   <div
     use:portal={teleport ? 'body' : false}
-    class={['zonvoir-table-filter-drawer relative z-[999]', darkState.isDark ? darkState.darkClass : ''].filter(Boolean).join(' ')}
+    class={[
+      'zonvoir-table-filter-drawer relative z-[999]',
+      darkState.isDark ? darkState.darkClass : '',
+    ]
+      .filter(Boolean)
+      .join(' ')}
     data-dark-mode={darkState.isDark ? 'enabled' : 'disabled'}
     aria-labelledby="slide-over-title"
     role="region"
@@ -294,19 +308,27 @@
       <div
         bind:this={dialogRef}
         use:focusTrap={{ enabled: open, onEscape: close }}
-        class={[drawerClasses, darkState.isDark ? darkState.darkClass : ''].filter(Boolean).join(' ')}
+        class={[drawerClasses, darkState.isDark ? darkState.darkClass : '']
+          .filter(Boolean)
+          .join(' ')}
         role="dialog"
         aria-modal="true"
-        aria-label="Table filters"
+        aria-label={tableConfig.labels.tableFilters}
         tabindex="-1"
       >
         <div class={drawerHeaderClasses}>
           <div class="flex items-center gap-2.5">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--zt-primary-50,#f8fafc)] text-[var(--zt-primary,#0f172a)] dark:bg-[var(--zt-primary-950,#020617)] dark:text-[var(--zt-primary-200,#e2e8f0)]">
+            <div
+              class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--zt-primary-50,#f8fafc)] text-[var(--zt-primary,#0f172a)] dark:bg-[var(--zt-primary-950,#020617)] dark:text-[var(--zt-primary-200,#e2e8f0)]"
+            >
               <CommonIcon icon={filterIcon} class="h-4 w-4" />
             </div>
             <div>
-              <h2 class={darkState.isDark ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-slate-900'}>
+              <h2
+                class={darkState.isDark
+                  ? 'text-sm font-semibold text-white'
+                  : 'text-sm font-semibold text-slate-900'}
+              >
                 {filtersLabel}
               </h2>
               <p class={darkState.isDark ? 'text-xs text-slate-400' : 'text-xs text-slate-500'}>
@@ -314,7 +336,9 @@
               </p>
             </div>
             {#if currentActiveCount > 0}
-              <span class="ml-1 inline-flex items-center rounded-full bg-[var(--zt-primary-50,#f8fafc)] px-2 py-0.5 text-xs font-semibold text-[var(--zt-primary-700,#334155)] dark:bg-[var(--zt-primary-950,#020617)] dark:text-[var(--zt-primary-200,#e2e8f0)]">
+              <span
+                class="ml-1 inline-flex items-center rounded-full bg-[var(--zt-primary-50,#f8fafc)] px-2 py-0.5 text-xs font-semibold text-[var(--zt-primary-700,#334155)] dark:bg-[var(--zt-primary-950,#020617)] dark:text-[var(--zt-primary-200,#e2e8f0)]"
+              >
                 {currentActiveCount} active
               </span>
             {/if}

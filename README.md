@@ -33,12 +33,12 @@ Expressive, server-driven tables for Laravel & Inertia — built with Svelte 5 r
 
 ## Requirements
 
-| Dependency | Version |
-| :--- | :--- |
-| `svelte` | `^5.0.0` |
-| `@inertiajs/svelte` | `^2.0.0 \|\| ^3.0.0` (v2 tested in CI; v3 uses stubbed unit tests) |
-| `tailwindcss` | `^3.4.0 \|\| ^4.0.0` |
-| `zonvoir/laravel-inertia-table` | Laravel companion package |
+| Dependency                      | Version                                                            |
+| :------------------------------ | :----------------------------------------------------------------- |
+| `svelte`                        | `^5.0.1`                                                           |
+| `@inertiajs/svelte`             | `^2.0.0 \|\| ^3.0.0` (v2 tested in CI; v3 uses stubbed unit tests) |
+| `tailwindcss`                   | `^3.4.0 \|\| ^4.0.0`                                               |
+| `zonvoir/laravel-inertia-table` | Laravel companion package                                          |
 
 ### Icons & Content Security Policy
 
@@ -75,7 +75,7 @@ Because `@zonvoir/inertia-table-svelte` lives inside `node_modules`, configure T
 Add `@source` to your main stylesheet (e.g. `resources/css/app.css`):
 
 ```css
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @source "../../node_modules/@zonvoir/inertia-table-svelte/**/*.{js,mjs,svelte}";
 ```
@@ -118,7 +118,7 @@ Render a fully interactive table with query synchronization, pagination, sorting
 
 ### Snippets & Slots
 
-Customize regions cleanly with snippet props (`renderToolbar`, `renderHeader`, `renderEmptyState`), per-column maps (`renderHeaders`, `renderCells`), or the `slots` prop (`'header(name)'`, `'cell(email)'`, `'filter(status)'`):
+Prefer named snippet props for regions and per-column maps for headers and cells. The `slots` prop remains supported. Customize regions with snippet props (`renderToolbar`, `renderHeader`, `renderEmptyState`), per-column maps (`renderHeaders`, `renderCells`), or the `slots` prop (`'header(name)'`, `'cell(email)'`, `'filter(status)'`):
 
 ```svelte
 <script lang="ts">
@@ -139,9 +139,7 @@ Customize regions cleanly with snippet props (`renderToolbar`, `renderHeader`, `
   {/snippet}
 
   {#snippet renderEmptyState()}
-    <div class="py-12 text-center text-gray-500">
-      No matching users found.
-    </div>
+    <div class="py-12 text-center text-gray-500">No matching users found.</div>
   {/snippet}
 </ZonvoirTable>
 ```
@@ -254,12 +252,8 @@ Bind to `<ZonvoirTable bind:this={tableRef} ...>` to invoke table and selection 
 </script>
 
 <div class="mb-4 flex gap-2">
-  <button type="button" onclick={() => tableRef?.setSearch('Ada')}>
-    Find Ada
-  </button>
-  <button type="button" onclick={() => tableRef?.toggleColumn('email')}>
-    Toggle Email
-  </button>
+  <button type="button" onclick={() => tableRef?.setSearch('Ada')}> Find Ada </button>
+  <button type="button" onclick={() => tableRef?.toggleColumn('email')}> Toggle Email </button>
 </div>
 
 <ZonvoirTable bind:this={tableRef} table={users} />
@@ -286,9 +280,7 @@ Build fully custom layouts (cards, grids, or mobile lists) using the reactive ru
     oninput={(e) => table.setSearch((e.currentTarget as HTMLInputElement).value)}
   />
 
-  <button type="button" onclick={() => actions.toggleItem('*')}>
-    Toggle all rows
-  </button>
+  <button type="button" onclick={() => actions.toggleItem('*')}> Toggle all rows </button>
 
   <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
     {#each table.rows as row (String(row.id))}
@@ -305,14 +297,14 @@ Build fully custom layouts (cards, grids, or mobile lists) using the reactive ru
 
 ## Exports Reference
 
-| Category | Exports |
-| :--- | :--- |
-| **Main Components** | `ZonvoirTable`, `Table` (alias), `InertiaTable` (alias), `TableConfigurationProvider` |
-| **Kanban & Editing** | `KanbanBoard`, `KanbanColumn`, `KanbanCard`, `KanbanViewSwitcher`, `KanbanCardList`, `KanbanEmptyState`, `KanbanCardMovementMenu`, `EditableValue` |
-| **Filters & UI** | `TableFilterButton`, `TableFilterHeader`, `TableFilterPanel`, `TableFilterDrawer`, `ActiveFilters`, `FilterEditor`, `FilterInput`, `FilterWrapper`, `TextFilter`, `BooleanFilter`, `DateFilter`, `NumericFilter`, `SetFilter`, `CommonButton`, `CommonBadge`, `CommonSelect`, `CommonDatepicker`, `CommonDateRangePicker`, `CommonDropdown`, `CommonCheckbox`, `CommonTooltip`, `CommonAlert`, `Switch` |
-| **Runes & Hooks** | `useTable`, `useActions`, `useKanban`, `useTableFilters`, `useColumnPersistence`, `useScreenSize`, `useTableConfiguration`, `useTableDarkMode`, `useFloatingPopover`, `useFloatingPosition`, `usePageScrollLock`, `useScrollContainerLock` |
-| **Helpers** | `configureTable`, `provideTableConfiguration`, `resetTableConfiguration`, `resolveTableConfiguration`, `normalizeTable`, `visitUrl`, `tableClass`, `tableLabel`, `iconFor` |
-| **Key Types** | `TableResource`, `TableDefinition`, `TableColumn`, `TableRow`, `TableRef`, `TableProps`, `TableSlots`, `TableApi`, `UseActionsApi`, `UseKanbanReturn`, `KanbanPayload`, `TableConfiguration`, `ResolvedTableConfiguration`, `TableColorMode`, `TableDarkMode` |
+| Category             | Exports                                                                                                                                                                                                                                                                                                                                                                                                 |
+| :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Main Components**  | `ZonvoirTable`, `Table` (alias), `InertiaTable` (alias), `TableConfigurationProvider`                                                                                                                                                                                                                                                                                                                   |
+| **Kanban & Editing** | `KanbanBoard`, `KanbanColumn`, `KanbanCard`, `KanbanViewSwitcher`, `KanbanCardList`, `KanbanEmptyState`, `KanbanCardMovementMenu`, `EditableValue`                                                                                                                                                                                                                                                      |
+| **Filters & UI**     | `TableFilterButton`, `TableFilterHeader`, `TableFilterPanel`, `TableFilterDrawer`, `ActiveFilters`, `FilterEditor`, `FilterInput`, `FilterWrapper`, `TextFilter`, `BooleanFilter`, `DateFilter`, `NumericFilter`, `SetFilter`, `CommonButton`, `CommonBadge`, `CommonSelect`, `CommonDatepicker`, `CommonDateRangePicker`, `CommonDropdown`, `CommonCheckbox`, `CommonTooltip`, `CommonAlert`, `Switch` |
+| **Runes & Hooks**    | `useTable`, `useActions`, `useKanban`, `useTableFilters`, `useColumnPersistence`, `useScreenSize`, `useTableConfiguration`, `useTableDarkMode`, `useFloatingPopover`, `useFloatingPosition`, `usePageScrollLock`, `useScrollContainerLock`                                                                                                                                                              |
+| **Helpers**          | `configureTable`, `provideTableConfiguration`, `resetTableConfiguration`, `resolveTableConfiguration`, `normalizeTable`, `visitUrl`, `tableClass`, `tableLabel`, `iconFor`                                                                                                                                                                                                                              |
+| **Key Types**        | `TableResource`, `TableDefinition`, `TableColumn`, `TableRow`, `TableRef`, `TableProps`, `TableSlots`, `TableApi`, `UseActionsApi`, `UseKanbanReturn`, `KanbanPayload`, `TableConfiguration`, `ResolvedTableConfiguration`, `TableColorMode`, `TableDarkMode`                                                                                                                                           |
 
 ---
 

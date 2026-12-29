@@ -34,9 +34,12 @@ describe('tooltipPlacements', () => {
     ['right', { top: 105, left: 268 }],
     ['right-start', { top: 100, left: 268 }],
     ['right-end', { top: 110, left: 268 }],
-  ] as Array<[TooltipPlacement, { top: number; left: number }]>)('calculates %s coordinates', (placement, expected) => {
-    expect(getTooltipCoordinates(placement, trigger, tooltip, 8)).toEqual(expected);
-  });
+  ] as Array<[TooltipPlacement, { top: number; left: number }]>)(
+    'calculates %s coordinates',
+    (placement, expected) => {
+      expect(getTooltipCoordinates(placement, trigger, tooltip, 8)).toEqual(expected);
+    },
+  );
 
   it('clamps values within the provided range', () => {
     expect(clamp(5, 10, 20)).toBe(10);

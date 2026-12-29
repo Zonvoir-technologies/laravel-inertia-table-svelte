@@ -15,7 +15,12 @@ describe('Table filter layout based on screen size', () => {
     hasFilters: true,
     filterLayout: 'drawer' as const,
     filters: [
-      { key: 'name', label: 'Name', type: 'text', comparators: [{ key: 'equals', label: 'Equals' }] },
+      {
+        key: 'name',
+        label: 'Name',
+        type: 'text',
+        comparators: [{ key: 'equals', label: 'Equals' }],
+      },
     ],
   };
 

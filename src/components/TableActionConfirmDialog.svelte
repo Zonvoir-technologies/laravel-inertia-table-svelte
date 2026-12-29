@@ -65,13 +65,14 @@
 </script>
 
 <ConfirmDialog
-  bind:open={confirmOpen}
+  open={confirmOpen}
+  onOpenChange={(value) => (confirmOpen = value)}
   title={confirmTitle || tableConfig.labels.confirmTitle}
   message={confirmMessage}
   confirmLabel={confirmButton || tableConfig.labels.confirmButton}
   cancelLabel={cancelButton || tableConfig.labels.cancelButton}
   variant={pendingAction?.variant ?? undefined}
   variantColor={pendingAction?.variantColor ?? undefined}
-  onConfirm={onConfirm}
+  {onConfirm}
   onCancel={clearPending}
 />

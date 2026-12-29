@@ -77,12 +77,24 @@ describe('EditableValue', () => {
 
     fireEvent.click(container.querySelector('[data-test="editable-status"]')!);
 
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull());
-    const doneOption = document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!;
-    expect(document.querySelector('[data-test="editable-select-popover"] input[type="checkbox"]')).toBeNull();
-    expect(document.querySelector('[data-test="editable-option-draft"]')?.getAttribute('role')).toBe('menuitemradio');
-    expect(document.querySelector('[data-test="editable-option-draft"]')?.getAttribute('aria-checked')).toBe('true');
-    expect(document.querySelector('[data-test="editable-option-done"]')?.getAttribute('aria-checked')).toBe('false');
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull(),
+    );
+    const doneOption = document.querySelector<HTMLButtonElement>(
+      '[data-test="editable-option-done"]',
+    )!;
+    expect(
+      document.querySelector('[data-test="editable-select-popover"] input[type="checkbox"]'),
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-test="editable-option-draft"]')?.getAttribute('role'),
+    ).toBe('menuitemradio');
+    expect(
+      document.querySelector('[data-test="editable-option-draft"]')?.getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(
+      document.querySelector('[data-test="editable-option-done"]')?.getAttribute('aria-checked'),
+    ).toBe('false');
     fireEvent.click(doneOption);
 
     await waitFor(() =>
@@ -100,7 +112,9 @@ describe('EditableValue', () => {
         }),
       ),
     );
-    await waitFor(() => expect(document.querySelector('[data-test="editable-select-popover"]')).toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-select-popover"]')).toBeNull(),
+    );
     expect(row.status).toBe('draft');
     expect(onUpdated).not.toHaveBeenCalled();
   });
@@ -137,8 +151,12 @@ describe('EditableValue', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-status"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull());
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!);
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull(),
+    );
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!,
+    );
 
     await waitFor(() =>
       expect(fetchSpy).toHaveBeenCalledWith(
@@ -147,7 +165,9 @@ describe('EditableValue', () => {
       ),
     );
     expect(router.visit).not.toHaveBeenCalled();
-    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith({ value: 'done', previousValue: 'draft' }));
+    await waitFor(() =>
+      expect(onUpdated).toHaveBeenCalledWith({ value: 'done', previousValue: 'draft' }),
+    );
   });
 
   it('emits validation errors returned by an Inertia Kanban update', async () => {
@@ -188,8 +208,12 @@ describe('EditableValue', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-status"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull());
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!);
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-done"]')).not.toBeNull(),
+    );
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-test="editable-option-done"]')!,
+    );
 
     await waitFor(() => expect(onError).toHaveBeenCalledWith('The selected Status is invalid.'));
     expect(document.querySelector('[data-test="editable-select-popover"]')).not.toBeNull();
@@ -227,11 +251,19 @@ describe('EditableValue', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-status"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-option-draft"]')).not.toBeNull());
-    expect(document.querySelector('[data-test="editable-option-draft"]')?.textContent).toContain('Draft label');
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-test="editable-option-draft"]')!);
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-option-draft"]')).not.toBeNull(),
+    );
+    expect(document.querySelector('[data-test="editable-option-draft"]')?.textContent).toContain(
+      'Draft label',
+    );
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-test="editable-option-draft"]')!,
+    );
 
-    await waitFor(() => expect(document.querySelector('[data-test="editable-select-popover"]')).toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-select-popover"]')).toBeNull(),
+    );
     expect(router.visit).not.toHaveBeenCalled();
     expect(onUpdated).not.toHaveBeenCalled();
   });
@@ -277,7 +309,9 @@ describe('EditableValue', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-first_name"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const input = document.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     expect(input.classList.contains('border-b')).toBe(false);
     expect(input.classList.contains('w-auto')).toBe(true);
@@ -289,7 +323,9 @@ describe('EditableValue', () => {
     fireEvent.input(input, { target: { value: 'AB' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    await waitFor(() => expect(onError).toHaveBeenCalledWith('The Name field must not be greater than 1 character.'));
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith('The Name field must not be greater than 1 character.'),
+    );
     expect(router.visit).toHaveBeenCalledWith(
       '/zonvoir-table/columns/update',
       expect.objectContaining({
@@ -337,7 +373,9 @@ describe('EditableValue', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-name"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const input = document.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     fireEvent.input(input, { target: { value: 'Changed draft' } });
     fireEvent.keyDown(input, { key: 'Escape' });
@@ -378,7 +416,9 @@ describe('EditableValue', () => {
     });
 
     fireEvent.click(container.querySelector('[data-test="editable-name"]')!);
-    await waitFor(() => expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-test="editable-input"]')).not.toBeNull(),
+    );
     const input = document.querySelector<HTMLInputElement>('[data-test="editable-input"]')!;
     fireEvent.input(input, { target: { value: 'AB' } });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -436,7 +476,9 @@ describe('EditableValue', () => {
 
     await waitFor(() => {
       expect(container.querySelectorAll('[data-test="editable-hired_at"]')).toHaveLength(1);
-      const nativeInput = container.querySelector<HTMLInputElement>('input[type="date"], input[type="datetime-local"]');
+      const nativeInput = container.querySelector<HTMLInputElement>(
+        'input[type="date"], input[type="datetime-local"]',
+      );
       expect(nativeInput?.value).toBe(expected);
     });
   });

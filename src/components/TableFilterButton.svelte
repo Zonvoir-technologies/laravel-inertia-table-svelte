@@ -16,18 +16,15 @@
   import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
   import { useTableFilters } from '../hooks/useTableFilters.svelte.js';
 
-  let {
-    open = false,
-    table,
-    activeCount,
-    onToggle,
-  }: TableFilterButtonProps = $props();
+  let { open = false, table, activeCount, onToggle }: TableFilterButtonProps = $props();
 
   const tableConfig = $derived(useTableConfiguration());
   const darkState = useTableDarkMode(() => tableConfig);
   const filtersApi = useTableFilters(() => table);
 
-  const buttonClasses = $derived(twMerge('zonvoir-table-filter-btn', tableConfig?.classes?.filterButton));
+  const buttonClasses = $derived(
+    twMerge('zonvoir-table-filter-btn', tableConfig?.classes?.filterButton),
+  );
   const count = $derived(typeof activeCount === 'number' ? activeCount : filtersApi.activeCount);
   const label = $derived(
     open
@@ -39,7 +36,7 @@
 <CommonButton
   type="button"
   variant="outline"
-  aria-label="Toggle table filters"
+  aria-label={tableConfig.labels.toggleFiltersLabel}
   aria-expanded={open}
   class={[
     buttonClasses,
@@ -54,13 +51,7 @@
 >
   <span>{label}</span>
   {#if count > 0}
-    <CommonBadge
-      variant="solid"
-      size="xs"
-      color="primary"
-      round
-      class="ml-1"
-    >
+    <CommonBadge variant="solid" size="xs" color="primary" round class="ml-1">
       {count}
     </CommonBadge>
   {/if}

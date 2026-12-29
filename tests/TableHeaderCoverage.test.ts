@@ -7,9 +7,36 @@ import TableSubcomponentHost from './TableSubcomponentHost.svelte';
 installTableTestHooks();
 
 const columns: TableColumn[] = [
-  { attribute: 'name', label: 'Name', sortable: true, toggleable: false, stickable: true, visible: true, alignment: 'right', meta: {}, tooltip: 'Person name' },
-  { attribute: 'email', label: 'Email', sortable: false, toggleable: true, visible: true, alignment: 'center', meta: {} },
-  { attribute: 'role', label: 'Role', sortable: false, toggleable: false, visible: true, alignment: 'left', meta: {}, tooltip: 'Access role' },
+  {
+    attribute: 'name',
+    label: 'Name',
+    sortable: true,
+    toggleable: false,
+    stickable: true,
+    visible: true,
+    alignment: 'right',
+    meta: {},
+    tooltip: 'Person name',
+  },
+  {
+    attribute: 'email',
+    label: 'Email',
+    sortable: false,
+    toggleable: true,
+    visible: true,
+    alignment: 'center',
+    meta: {},
+  },
+  {
+    attribute: 'role',
+    label: 'Role',
+    sortable: false,
+    toggleable: false,
+    visible: true,
+    alignment: 'left',
+    meta: {},
+    tooltip: 'Access role',
+  },
 ];
 
 describe('TableHeader guards', () => {

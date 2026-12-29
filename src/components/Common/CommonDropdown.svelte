@@ -85,10 +85,7 @@
       }
     }
 
-    left = Math.max(
-      viewportPadding,
-      Math.min(left, viewportWidth - menuWidth - viewportPadding),
-    );
+    left = Math.max(viewportPadding, Math.min(left, viewportWidth - menuWidth - viewportPadding));
 
     let top: number;
 
@@ -159,7 +156,11 @@
           if (triggerEl && menuRef?.contains(triggerEl)) {
             return;
           }
-          if (menuRef?.querySelector('.zonvoir-filter-popover, .zonvoir-datepicker, .zonvoir-daterangepicker, [data-filter-key]')) {
+          if (
+            menuRef?.querySelector(
+              '.zonvoir-filter-popover, .zonvoir-datepicker, .zonvoir-daterangepicker, [data-filter-key]',
+            )
+          ) {
             return;
           }
         }
@@ -217,7 +218,9 @@
     class={[
       'zt-dropdown z-[9999] overflow-hidden rounded-lg border py-1 text-left shadow-lg',
       darkState.isDark
-        ? ['dark border-slate-700 bg-slate-900 text-slate-100', tableConfig.darkMode.class].filter(Boolean).join(' ')
+        ? ['dark border-slate-700 bg-slate-900 text-slate-100', tableConfig.darkMode.class]
+            .filter(Boolean)
+            .join(' ')
         : 'border-slate-200 bg-white text-slate-700',
     ].join(' ')}
     data-dark-mode={darkState.isDark ? 'enabled' : 'disabled'}

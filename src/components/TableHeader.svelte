@@ -1,6 +1,11 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { TableColumn, TableDefinition, TableResource, TableSorting } from '../types/table.js';
+  import type {
+    TableColumn,
+    TableDefinition,
+    TableResource,
+    TableSorting,
+  } from '../types/table.js';
   import type { TableApi } from '../hooks/useTable.svelte.js';
 
   export type SortDirection = 'asc' | 'desc';
@@ -22,6 +27,7 @@
     onSort?: (payload: { column: TableColumn; direction: SortDirection }) => void;
     onStick?: (column: TableColumn) => void;
     onHide?: (column: TableColumn) => void;
+    onError?: (message: string) => void;
     onReorder?: (columns: string[]) => void;
   };
 </script>
@@ -50,6 +56,7 @@
     onSort,
     onStick,
     onHide,
+    onError,
     onReorder,
   }: TableHeaderProps = $props();
 
@@ -63,6 +70,7 @@
 
   const { persistColumnOrder } = useColumnPersistence(() => ({
     table,
+    onError,
   }));
 
   let draggedAttr = $state<string | null>(null);
@@ -204,13 +212,17 @@
   };
 </script>
 
-<thead class={[tableConfig.classes.thead, sticky ? 'sticky top-0 z-50' : 'relative z-50'].join(' ')}>
+<thead
+  class={[tableConfig.classes.thead, sticky ? 'sticky top-0 z-50' : 'relative z-50'].join(' ')}
+>
   <tr class={tableConfig.classes.headerRow}>
     {@render prefix?.()}
     {#each columns as column (column.attribute)}
       {@const dragClasses = [
         canReorder ? tableConfig.classes.reorderableHeaderCell : '',
-        canReorder && draggedAttr === column.attribute ? tableConfig.classes.reorderDraggingHeaderCell : '',
+        canReorder && draggedAttr === column.attribute
+          ? tableConfig.classes.reorderDraggingHeaderCell
+          : '',
         canReorder && dropTargetAttr === column.attribute && dropSide === 'left'
           ? tableConfig.classes.reorderDropTargetLeft
           : '',
@@ -223,15 +235,13 @@
       <TableCell
         as="th"
         {column}
-        ariaSort={
-          sorting.column === column.attribute && sorting.direction === 'asc'
-            ? 'ascending'
-            : sorting.column === column.attribute && sorting.direction === 'desc'
-              ? 'descending'
-              : column.sortable
-                ? 'none'
-                : undefined
-        }
+        ariaSort={sorting.column === column.attribute && sorting.direction === 'asc'
+          ? 'ascending'
+          : sorting.column === column.attribute && sorting.direction === 'desc'
+            ? 'descending'
+            : column.sortable
+              ? 'none'
+              : undefined}
         stickyOffset={stickyOffsets[column.attribute]}
         stickySide={stickySides[column.attribute]}
         draggable={canReorder ? true : undefined}
@@ -243,8 +253,7 @@
         onDragEnd={canReorder ? onDragEnd : undefined}
       >
         {@const specificHeader =
-          headerRenderers?.[column.attribute] ??
-          headerRenderers?.[`header(${column.attribute})`]}
+          headerRenderers?.[column.attribute] ?? headerRenderers?.[`header(${column.attribute})`]}
         {#if isHeaderInteractive(column)}
           <TableHeaderDropdown
             {column}

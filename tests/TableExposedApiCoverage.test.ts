@@ -29,7 +29,12 @@ describe('Table exposed API coverage', () => {
           hasFilters: true,
           filterLayout: 'header',
           filters: [
-            { key: 'name', label: 'Name', type: 'text', comparators: [{ key: 'equals', label: 'Equals' }] },
+            {
+              key: 'name',
+              label: 'Name',
+              type: 'text',
+              comparators: [{ key: 'equals', label: 'Equals' }],
+            },
           ],
           pagination: {
             enabled: true,

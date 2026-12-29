@@ -14,13 +14,8 @@
   import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
 
-  let {
-    destinations,
-    canReorder,
-    onMoveTo,
-    onMoveUp,
-    onMoveDown,
-  }: KanbanCardMovementMenuProps = $props();
+  let { destinations, canReorder, onMoveTo, onMoveUp, onMoveDown }: KanbanCardMovementMenuProps =
+    $props();
 
   const tableConfig = $derived(useTableConfiguration());
 </script>
@@ -32,7 +27,9 @@
   onkeydown={(e) => e.stopPropagation()}
 >
   {#if destinations.length > 0}
-    <div class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+    <div
+      class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+    >
       {tableConfig.labels.moveCard ?? 'Move to'}
     </div>
     {#each destinations as destination (destination.key)}

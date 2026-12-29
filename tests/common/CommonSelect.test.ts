@@ -1,7 +1,9 @@
 import { flushSync } from 'svelte';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
-import CommonSelect, { type CommonSelectRef } from '../../src/components/Common/CommonSelect.svelte';
+import CommonSelect, {
+  type CommonSelectRef,
+} from '../../src/components/Common/CommonSelect.svelte';
 
 describe('CommonSelect', () => {
   it('opens menu and selects single option', () => {

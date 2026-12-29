@@ -16,13 +16,15 @@ export function humanizeLabel(label: string): string {
     .join(' · ');
 }
 
-export function useFilterField(options: () => {
-  definition: FilterDefinition;
-  value?: FilterDraftState;
-  compact?: boolean;
-  onChange?: (value: FilterDraftState | null) => void;
-  onEnter?: () => void;
-}) {
+export function useFilterField(
+  options: () => {
+    definition: FilterDefinition;
+    value?: FilterDraftState;
+    compact?: boolean;
+    onChange?: (value: FilterDraftState | null) => void;
+    onEnter?: () => void;
+  },
+) {
   const darkState = useTableDarkMode();
 
   const comparator = $derived.by(() => {
@@ -42,7 +44,9 @@ export function useFilterField(options: () => {
 
   const multiple = $derived(Boolean(options().definition.multiple) || metadata?.maxValues === null);
   const count = $derived(metadata?.maxValues ?? 1);
-  const nullable = $derived(Boolean(options().definition.nullable && ['equals', 'not_equals'].includes(comparator)));
+  const nullable = $derived(
+    Boolean(options().definition.nullable && ['equals', 'not_equals'].includes(comparator)),
+  );
   const isNull = $derived(options().value?.value === null);
 
   const inputClass = $derived(
@@ -94,9 +98,7 @@ export function useFilterField(options: () => {
   const isFieldActive = $derived.by(() => {
     const modelValue = options().value;
     return Boolean(
-      modelValue &&
-        (modelValue.active ||
-          (modelValue.value !== '' && modelValue.value !== null)),
+      modelValue && (modelValue.active || (modelValue.value !== '' && modelValue.value !== null)),
     );
   });
 
@@ -137,11 +139,7 @@ export function useFilterField(options: () => {
         : (next?.maxValues ?? 1) > 1
           ? Array(next?.maxValues).fill('')
           : '';
-    if (
-      modelValue?.value === null &&
-      nullable &&
-      ['equals', 'not_equals'].includes(key)
-    ) {
+    if (modelValue?.value === null && nullable && ['equals', 'not_equals'].includes(key)) {
       nextValue = null;
     }
     onChange?.({

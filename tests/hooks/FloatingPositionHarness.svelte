@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { useFloatingPosition, type FloatingPositionStyle } from '../../src/hooks/useFloatingPosition.svelte';
+  import {
+    useFloatingPosition,
+    type FloatingPositionStyle,
+  } from '../../src/hooks/useFloatingPosition.svelte';
 
   let {
     enabled = $bindable(false),

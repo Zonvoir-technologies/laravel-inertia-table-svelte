@@ -25,6 +25,7 @@
     'heroicons:calendar-days',
     'heroicons:clock',
     'heroicons:check',
+    'heroicons:inbox',
     'heroicons:check-circle',
     'heroicons:chart-bar',
     'akar-icons:drag-vertical',
@@ -46,11 +47,7 @@
     [key: string]: unknown;
   };
 
-  let {
-    icon,
-    class: className,
-    ...rest
-  }: CommonIconProps = $props();
+  let { icon, class: className, ...rest }: CommonIconProps = $props();
 
   const tableConfig = $derived(useTableConfiguration());
   const resolvedIcon = $derived<TableIcon | null>(
@@ -62,15 +59,7 @@
 {#if CustomIcon}
   <CustomIcon class={className} {...rest} />
 {:else if typeof resolvedIcon === 'string' && BUILTIN_ICONS.has(resolvedIcon)}
-  <DefaultIcon
-    name={resolvedIcon}
-    class={className}
-    {...rest}
-  />
+  <DefaultIcon name={resolvedIcon} class={className} {...rest} />
 {:else if typeof resolvedIcon === 'string' && resolvedIcon !== ''}
-  <Icon
-    icon={resolvedIcon}
-    class={className}
-    {...rest}
-  />
+  <Icon icon={resolvedIcon} class={className} {...rest} />
 {/if}

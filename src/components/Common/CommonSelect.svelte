@@ -15,11 +15,7 @@
     maxValues?: number | null;
   }
 
-  export type SelectItem =
-    | SelectOption
-    | SelectKeyOption
-    | string
-    | number;
+  export type SelectItem = SelectOption | SelectKeyOption | string | number;
 
   export type SelectValue = string | number | boolean | (string | number | boolean)[];
 
@@ -48,6 +44,8 @@
 </script>
 
 <script lang="ts">
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
+  const tableConfig = $derived(useTableConfiguration());
   import { tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { twMerge } from 'tailwind-merge';
@@ -129,12 +127,7 @@
     if (!Array.isArray(options)) return [];
     return options.map((item: SelectItem) => {
       if (typeof item === 'object' && item !== null) {
-        const val =
-          'value' in item
-            ? item.value
-            : 'key' in item
-              ? item.key
-              : '';
+        const val = 'value' in item ? item.value : 'key' in item ? item.key : '';
         const label = item.label !== undefined ? String(item.label) : String(val);
         return {
           value: val,
@@ -154,16 +147,15 @@
     const query = searchQuery.trim().toLocaleLowerCase();
     if (!searchable || query === '') return normalizedOptions;
 
-    return normalizedOptions.filter((option) =>
-      option.label.toLocaleLowerCase().includes(query),
-    );
+    return normalizedOptions.filter((option) => option.label.toLocaleLowerCase().includes(query));
   });
 
   const generatedId = createId('zt-select');
   const resolvedId = $derived(id ?? generatedId);
 
   const groupedOptions = $derived.by(() => {
-    const groups: { name?: string; options: Array<{ opt: NormalizedOption; index: number }> }[] = [];
+    const groups: { name?: string; options: Array<{ opt: NormalizedOption; index: number }> }[] =
+      [];
     // Use a plain Map inside $derived to avoid state_unsafe_mutation in Svelte 5.0.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const groupMap = new Map<string, Array<{ opt: NormalizedOption; index: number }>>();
@@ -200,13 +192,10 @@
     if (Array.isArray(value)) {
       return value.map(String);
     }
-    return value !== null && value !== undefined && value !== ''
-      ? [String(value)]
-      : [];
+    return value !== null && value !== undefined && value !== '' ? [String(value)] : [];
   });
 
-  const isSelected = (opt: NormalizedOption): boolean =>
-    selectedValues.includes(String(opt.value));
+  const isSelected = (opt: NormalizedOption): boolean => selectedValues.includes(String(opt.value));
 
   const selectedOption = $derived(normalizedOptions.find((opt) => isSelected(opt)));
 
@@ -222,14 +211,12 @@
       return `${selected.length} selected`;
     }
 
-    return selectedOption ? selectedOption.label : (placeholder || 'Select...');
+    return selectedOption ? selectedOption.label : placeholder || 'Select...';
   });
 
   const scrollToHighlighted = (idx: number): void => {
     if (!listboxRef) return;
-    const activeEl = listboxRef.querySelector<HTMLElement>(
-      `[data-option-index="${idx}"]`,
-    );
+    const activeEl = listboxRef.querySelector<HTMLElement>(`[data-option-index="${idx}"]`);
     if (activeEl && typeof activeEl.scrollIntoView === 'function') {
       activeEl.scrollIntoView({ block: 'nearest' });
     }
@@ -289,10 +276,7 @@
     const handleDocumentClick = (event: MouseEvent | PointerEvent) => {
       const target = event.target as Node | null;
       if (!target) return;
-      if (
-        containerRef?.contains(target) ||
-        dropdownRef?.contains(target)
-      ) {
+      if (containerRef?.contains(target) || dropdownRef?.contains(target)) {
         return;
       }
       close();
@@ -435,20 +419,13 @@
   );
 
   const hasSelection = $derived(
-    Array.isArray(value)
-      ? value.length > 0
-      : value !== '' && value !== null && value !== undefined,
+    Array.isArray(value) ? value.length > 0 : value !== '' && value !== null && value !== undefined,
   );
 </script>
 
 <div
   bind:this={containerRef}
-  class={[
-    'zonvoir-common-select relative w-full',
-    isOpen ? 'z-50' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')}
+  class={['zonvoir-common-select relative w-full', isOpen ? 'z-50' : ''].filter(Boolean).join(' ')}
 >
   <div
     {id}
@@ -459,13 +436,19 @@
     aria-haspopup="listbox"
     aria-disabled={disabled}
     aria-label={ariaLabel}
-    aria-controls={isOpen ? `${id ?? 'select'}-listbox` : undefined}
+    aria-controls={isOpen ? `${resolvedId}-listbox` : undefined}
     class={[
       'w-full min-w-0 flex items-center justify-between rounded-lg border text-xs shadow-xs transition-colors cursor-pointer select-none text-left focus:outline-none',
       compact ? 'px-2.5 py-1.5' : 'px-3 py-2',
       isOpen
-        ? themedClass('border-[var(--zt-primary,#64748b)] ring-2 ring-[var(--zt-primary,#64748b)]/20', 'dark:border-[var(--zt-primary,#94a3b8)] dark:ring-[var(--zt-primary,#94a3b8)]/20')
-        : themedClass('border-slate-200 bg-white hover:border-slate-300 focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20', 'dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:focus:border-[var(--zt-primary,#94a3b8)] dark:focus:ring-2 dark:focus:ring-[var(--zt-primary,#94a3b8)]/20'),
+        ? themedClass(
+            'border-[var(--zt-primary,#64748b)] ring-2 ring-[var(--zt-primary,#64748b)]/20',
+            'dark:border-[var(--zt-primary,#94a3b8)] dark:ring-[var(--zt-primary,#94a3b8)]/20',
+          )
+        : themedClass(
+            'border-slate-200 bg-white hover:border-slate-300 focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20',
+            'dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:focus:border-[var(--zt-primary,#94a3b8)] dark:focus:ring-2 dark:focus:ring-[var(--zt-primary,#94a3b8)]/20',
+          ),
       disabled ? 'cursor-not-allowed opacity-50 pointer-events-none' : '',
     ]
       .filter(Boolean)
@@ -505,7 +488,10 @@
     <div
       bind:this={dropdownRef}
       class={[
-        themedClass('absolute left-0 z-50 w-full min-w-[160px] rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-900/5 focus:outline-none', 'dark:border-slate-700 dark:bg-slate-900 dark:ring-white/10'),
+        themedClass(
+          'absolute left-0 z-50 w-full min-w-[160px] rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-900/5 focus:outline-none',
+          'dark:border-slate-700 dark:bg-slate-900 dark:ring-white/10',
+        ),
         placement === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
       ].join(' ')}
     >
@@ -517,15 +503,19 @@
             type="search"
             placeholder={searchPlaceholder}
             aria-label={`Search ${ariaLabel.toLowerCase()}`}
-            class={themedClass('w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20', 'dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500')}
+            class={themedClass(
+              'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[var(--zt-primary,#64748b)] focus:ring-2 focus:ring-[var(--zt-primary,#64748b)]/20',
+              'dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500',
+            )}
             oninput={(e) => {
               const val = (e.currentTarget as HTMLInputElement).value;
               searchQuery = val;
-              const nextFiltered = val.trim() === ''
-                ? normalizedOptions
-                : normalizedOptions.filter((option) =>
-                    option.label.toLocaleLowerCase().includes(val.trim().toLocaleLowerCase()),
-                  );
+              const nextFiltered =
+                val.trim() === ''
+                  ? normalizedOptions
+                  : normalizedOptions.filter((option) =>
+                      option.label.toLocaleLowerCase().includes(val.trim().toLocaleLowerCase()),
+                    );
               highlightedIndex = nextFiltered.length > 0 ? 0 : -1;
             }}
             onkeydown={onSearchKeydown}
@@ -543,7 +533,12 @@
         {#each groupedOptions as group, gIdx (group.name ?? `group-${gIdx}`)}
           <div>
             {#if group.name}
-              <div class={themedClass('px-2.5 py-1.5 text-[11px] font-semibold text-slate-400', 'dark:text-slate-500')}>
+              <div
+                class={themedClass(
+                  'px-2.5 py-1.5 text-[11px] font-semibold text-slate-400',
+                  'dark:text-slate-500',
+                )}
+              >
                 {group.name}
               </div>
             {/if}
@@ -558,9 +553,17 @@
                 class={[
                   'relative flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors select-none',
                   selected
-                    ? themedClass('bg-slate-50 text-slate-900 font-semibold', 'dark:bg-slate-800/80 dark:text-white')
-                    : themedClass('text-slate-700 hover:bg-slate-100', 'dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white'),
-                  optIdx === highlightedIndex ? themedClass('bg-slate-100', 'dark:bg-slate-800') : '',
+                    ? themedClass(
+                        'bg-slate-50 text-slate-900 font-semibold',
+                        'dark:bg-slate-800/80 dark:text-white',
+                      )
+                    : themedClass(
+                        'text-slate-700 hover:bg-slate-100',
+                        'dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white',
+                      ),
+                  optIdx === highlightedIndex
+                    ? themedClass('bg-slate-100', 'dark:bg-slate-800')
+                    : '',
                   opt.disabled ? 'cursor-not-allowed opacity-40' : '',
                 ]
                   .filter(Boolean)
@@ -572,7 +575,12 @@
               >
                 <span class="truncate">{opt.label}</span>
                 {#if selected}
-                  <span class={themedClass('ml-2 flex shrink-0 items-center text-slate-900', 'dark:text-white')}>
+                  <span
+                    class={themedClass(
+                      'ml-2 flex shrink-0 items-center text-slate-900',
+                      'dark:text-white',
+                    )}
+                  >
                     <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
                       <path
                         fill-rule="evenodd"
@@ -590,9 +598,12 @@
         {#if flatOptions.length === 0}
           <div
             role="status"
-            class={themedClass('px-2.5 py-3 text-center text-xs text-slate-400', 'dark:text-slate-500')}
+            class={themedClass(
+              'px-2.5 py-3 text-center text-xs text-slate-400',
+              'dark:text-slate-500',
+            )}
           >
-            No options found
+            {tableConfig.labels.emptyOptionsLabel}
           </div>
         {/if}
       </div>
@@ -611,10 +622,7 @@
     onchange={onNativeSelectChange}
   >
     {#each normalizedOptions as opt, idx (String(opt.value))}
-      <option
-        value={useIndexValue ? String(idx) : String(opt.value)}
-        disabled={opt.disabled}
-      >
+      <option value={useIndexValue ? String(idx) : String(opt.value)} disabled={opt.disabled}>
         {opt.label}
       </option>
     {/each}

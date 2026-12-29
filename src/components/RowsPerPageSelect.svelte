@@ -9,11 +9,7 @@
 <script lang="ts">
   import { useTableConfiguration, useTableDarkMode } from '../config/tableConfig.svelte.js';
 
-  let {
-    value = $bindable(15),
-    options,
-    onChange,
-  }: RowsPerPageSelectProps = $props();
+  let { value = $bindable(15), options, onChange }: RowsPerPageSelectProps = $props();
 
   const tableConfig = $derived(useTableConfiguration());
   const darkState = useTableDarkMode(() => tableConfig);

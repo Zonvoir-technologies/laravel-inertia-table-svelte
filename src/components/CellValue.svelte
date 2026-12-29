@@ -19,16 +19,13 @@
   import TextColumn from './Column/TextColumn.svelte';
   import TableActions from './TableActions.svelte';
 
-  let {
-    column,
-    row,
-    rowIndex = 0,
-    rowNumberStart = 1,
-  }: CellValueProps = $props();
+  let { column, row, rowIndex = 0, rowNumberStart = 1 }: CellValueProps = $props();
 
   const columnAttr = $derived(column.attribute || column.key || column.name || '');
   const image: ImageConfig | null = $derived(row._column_images?.[columnAttr] ?? null);
-  const actionDropdown: boolean = $derived(Boolean(column.meta?.asDropdown ?? column.meta?.dropdown));
+  const actionDropdown: boolean = $derived(
+    Boolean(column.meta?.asDropdown ?? column.meta?.dropdown),
+  );
   const rowActions: TableAction[] = $derived(Array.isArray(row._actions) ? row._actions : []);
   const serialNumber: number = $derived(rowNumberStart + rowIndex);
 </script>

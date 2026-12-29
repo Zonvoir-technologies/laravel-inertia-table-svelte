@@ -15,7 +15,9 @@ describe('Table Selection', () => {
           columns: [{ attribute: 'name', label: 'Name' }],
           rows: [{ id: 1, name: 'Ada' }],
           meta: { table: 'UsersTable' },
-          actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+          actions: [
+            { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+          ],
           hasBulkActions: true,
           pagination: true,
         },
@@ -47,14 +49,18 @@ describe('Table Selection', () => {
             { id: 2, uuid: null, name: 'No UUID' },
           ],
           meta: { table: 'UsersTable' },
-          actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+          actions: [
+            { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+          ],
           hasBulkActions: true,
           pagination: true,
         },
       },
     });
 
-    const checkboxes = container.querySelectorAll<HTMLInputElement>('tbody input[aria-label="Select row"]');
+    const checkboxes = container.querySelectorAll<HTMLInputElement>(
+      'tbody input[aria-label="Select row"]',
+    );
     expect(checkboxes[1].disabled).toBe(true);
 
     fireEvent.click(checkboxes[0]);
@@ -86,11 +92,15 @@ describe('Table Selection', () => {
       },
     });
 
-    const checkboxes = container.querySelectorAll<HTMLInputElement>('tbody input[aria-label="Select row"]');
+    const checkboxes = container.querySelectorAll<HTMLInputElement>(
+      'tbody input[aria-label="Select row"]',
+    );
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
 
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('2 rows selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '2 rows selected',
+    );
   });
 
   it('persists selected keys across page changes and sorting when enabled', () => {
@@ -104,7 +114,9 @@ describe('Table Selection', () => {
           columns: [{ attribute: 'name', label: 'Name', sortable: true }],
           rows: [{ uuid: 'uuid-a', name: 'Ada' }],
           meta: { table: 'UsersTable' },
-          actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+          actions: [
+            { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+          ],
           hasBulkActions: true,
           pagination: true,
           state: { perPage: 15, page: 1 },
@@ -113,7 +125,9 @@ describe('Table Selection', () => {
     });
 
     fireEvent.click(container.querySelector('tbody input[aria-label="Select row"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('1 row selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '1 row selected',
+    );
 
     rerender({
       autoVisit: false,
@@ -124,7 +138,9 @@ describe('Table Selection', () => {
         columns: [{ attribute: 'name', label: 'Name', sortable: true }],
         rows: [{ uuid: 'uuid-b', name: 'Grace' }],
         meta: { table: 'UsersTable' },
-        actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+        actions: [
+          { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+        ],
         hasBulkActions: true,
         pagination: true,
         state: { perPage: 15, page: 2, sort: 'name' },
@@ -132,7 +148,9 @@ describe('Table Selection', () => {
     });
 
     fireEvent.click(container.querySelector('tbody input[aria-label="Select row"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('2 rows selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '2 rows selected',
+    );
 
     rerender({
       autoVisit: false,
@@ -143,7 +161,9 @@ describe('Table Selection', () => {
         columns: [{ attribute: 'name', label: 'Name', sortable: true }],
         rows: [{ uuid: 'uuid-a', name: 'Ada' }],
         meta: { table: 'UsersTable' },
-        actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+        actions: [
+          { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+        ],
         hasBulkActions: true,
         pagination: true,
         state: { perPage: 15, page: 1 },
@@ -166,7 +186,9 @@ describe('Table Selection', () => {
           columns: [{ attribute: 'name', label: 'Name', sortable: true }],
           rows: [{ uuid: 'uuid-a', name: 'Ada' }],
           meta: { table: 'UsersTable' },
-          actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+          actions: [
+            { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+          ],
           hasBulkActions: true,
           pagination: true,
           state: { perPage: 15 },
@@ -175,7 +197,9 @@ describe('Table Selection', () => {
     });
 
     fireEvent.click(container.querySelector('tbody input[aria-label="Select row"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('1 row selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '1 row selected',
+    );
 
     rerender({
       autoVisit: false,
@@ -186,7 +210,9 @@ describe('Table Selection', () => {
         columns: [{ attribute: 'name', label: 'Name', sortable: true }],
         rows: [{ uuid: 'uuid-b', name: 'Grace' }],
         meta: { table: 'UsersTable' },
-        actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+        actions: [
+          { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+        ],
         hasBulkActions: true,
         pagination: true,
         state: { perPage: 15, sort: 'name', search: 'grace' },
@@ -196,7 +222,9 @@ describe('Table Selection', () => {
     expect(container.querySelector('[data-test="selected-row-count"]')).toBeNull();
 
     fireEvent.click(container.querySelector('tbody input[aria-label="Select row"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('1 row selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '1 row selected',
+    );
 
     rerender({
       autoVisit: false,
@@ -207,7 +235,9 @@ describe('Table Selection', () => {
         columns: [{ attribute: 'name', label: 'Name', sortable: true }],
         rows: [{ uuid: 'uuid-a', name: 'Ada' }],
         meta: { table: 'UsersTable' },
-        actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+        actions: [
+          { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+        ],
         hasBulkActions: true,
         pagination: true,
         state: { perPage: 15, search: '' },
@@ -230,7 +260,9 @@ describe('Table Selection', () => {
             { uuid: 'uuid-b', name: 'Grace' },
           ],
           meta: { table: 'UsersTable' },
-          actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+          actions: [
+            { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+          ],
           hasBulkActions: true,
           pagination: true,
         },
@@ -238,7 +270,9 @@ describe('Table Selection', () => {
     });
 
     fireEvent.click(container.querySelector('thead input[aria-label="Select all rows"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('2 rows selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '2 rows selected',
+    );
 
     rerender({
       table: {
@@ -248,17 +282,23 @@ describe('Table Selection', () => {
         columns: [{ attribute: 'name', label: 'Name' }],
         rows: [{ uuid: 'uuid-c', name: 'Katherine' }],
         meta: { table: 'UsersTable' },
-        actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true }],
+        actions: [
+          { key: 'archive', label: 'Archive', type: 'action', endpoint: '/actions', bulk: true },
+        ],
         hasBulkActions: true,
         pagination: true,
       },
     });
 
     fireEvent.click(container.querySelector('thead input[aria-label="Select all rows"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('3 rows selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '3 rows selected',
+    );
 
     fireEvent.click(container.querySelector('thead input[aria-label="Select all rows"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('2 rows selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '2 rows selected',
+    );
   });
 
   it('clears selection on page changes when persistence is disabled', () => {
@@ -276,7 +316,9 @@ describe('Table Selection', () => {
     });
 
     fireEvent.click(container.querySelector('tbody input[aria-label="Select row"]')!);
-    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe('1 row selected');
+    expect(container.querySelector('[data-test="selected-row-count"]')?.textContent).toBe(
+      '1 row selected',
+    );
 
     rerender({
       table: {

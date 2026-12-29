@@ -20,8 +20,9 @@ export const xsrfHeaders = (): Record<string, string> => {
   const token = xsrfToken();
   if (!token) return {};
 
-  const hasXsrfCookie = typeof document !== 'undefined'
-    && document.cookie.split('; ').some((item) => item.startsWith('XSRF-TOKEN='));
+  const hasXsrfCookie =
+    typeof document !== 'undefined' &&
+    document.cookie.split('; ').some((item) => item.startsWith('XSRF-TOKEN='));
   return { [hasXsrfCookie ? 'X-XSRF-TOKEN' : 'X-CSRF-TOKEN']: token };
 };
 

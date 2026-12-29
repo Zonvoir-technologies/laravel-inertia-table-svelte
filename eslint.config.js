@@ -7,7 +7,7 @@ import svelteConfig from './svelte.config.js';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'coverage/**']
+    ignores: ['dist/**', 'coverage/**', '.svelte-kit/**', 'packed/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -16,9 +16,9 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         ...globals.browser,
-        ...globals.node
-      }
-    }
+        ...globals.node,
+      },
+    },
   },
   {
     files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
@@ -27,9 +27,9 @@ export default tseslint.config(
         projectService: true,
         extraFileExtensions: ['.svelte'],
         parser: tseslint.parser,
-        svelteConfig
-      }
-    }
+        svelteConfig,
+      },
+    },
   },
   {
     rules: {
@@ -44,5 +44,5 @@ export default tseslint.config(
     },
   },
   prettier,
-  ...svelte.configs.prettier
+  ...svelte.configs.prettier,
 );

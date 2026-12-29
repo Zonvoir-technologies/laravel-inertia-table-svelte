@@ -63,7 +63,13 @@
       }}
     >
       {@render headerContent?.()}
-      <CommonIcon icon={sortDirection === 'asc' ? 'sortAscending' : sortDirection === 'desc' ? 'sortDescending' : 'sort'} />
+      <CommonIcon
+        icon={sortDirection === 'asc'
+          ? 'sortAscending'
+          : sortDirection === 'desc'
+            ? 'sortDescending'
+            : 'sort'}
+      />
     </div>
   {/snippet}
 

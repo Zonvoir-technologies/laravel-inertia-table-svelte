@@ -31,7 +31,9 @@ describe('table configuration', () => {
 
     expect(configuration.icons.search).toBe('custom-search');
     expect(configuration.labels.search).toBe('Find rows');
-    expect(configuration.classes.root.split(' ').filter((token) => token === 'custom')).toHaveLength(1);
+    expect(
+      configuration.classes.root.split(' ').filter((token) => token === 'custom'),
+    ).toHaveLength(1);
     expect(configuration.classes.rootDark).toContain('dark');
     expect(configuration.classes.toolbar).toContain('dark:bg-slate-900');
   });
@@ -126,7 +128,9 @@ describe('table configuration', () => {
   it('exposes default filter and reordering labels, icons, and classes', () => {
     expect(defaultTableConfiguration.labels.applyFilters).toBe('Apply Filters');
     expect(defaultTableConfiguration.labels.resetAll).toBe('Reset All');
-    expect(defaultTableConfiguration.labels.noFiltersAvailable).toBe('No filters available for this table.');
+    expect(defaultTableConfiguration.labels.noFiltersAvailable).toBe(
+      'No filters available for this table.',
+    );
     expect(defaultTableConfiguration.icons.filterChevron).toBe('heroicons:chevron-down');
     expect(defaultTableConfiguration.icons.filterClose).toBe('heroicons:x-mark');
     expect(defaultTableConfiguration.classes.filterButton).toBe('zonvoir-table-filter-btn');
@@ -140,7 +144,9 @@ describe('table configuration', () => {
     expect(defaultTableConfiguration.classes.kanbanCardList).toContain('overflow-y-auto');
     expect(defaultTableConfiguration.classes.kanbanCardList).toContain('[-ms-overflow-style:none]');
     expect(defaultTableConfiguration.classes.kanbanCardList).toContain('[scrollbar-width:none]');
-    expect(defaultTableConfiguration.classes.kanbanCardList).toContain('[&::-webkit-scrollbar]:hidden');
+    expect(defaultTableConfiguration.classes.kanbanCardList).toContain(
+      '[&::-webkit-scrollbar]:hidden',
+    );
 
     const boardClasses = defaultTableConfiguration.classes.kanbanBoard.split(' ');
     const columnClasses = defaultTableConfiguration.classes.kanbanColumn.split(' ');
@@ -158,7 +164,9 @@ describe('table configuration', () => {
 
     expect(defaultTableConfiguration.classes.viewSwitcher.split(' ')).toContain('h-9');
     expect(defaultTableConfiguration.classes.viewSwitcherButton.split(' ')).toContain('h-full');
-    expect(defaultTableConfiguration.classes.viewSwitcherButton.split(' ')).toContain('text-[13px]');
+    expect(defaultTableConfiguration.classes.viewSwitcherButton.split(' ')).toContain(
+      'text-[13px]',
+    );
   });
 
   it('supports tableLabel helper with string and dynamic functions', () => {
@@ -342,25 +350,39 @@ describe('table configuration', () => {
     configureTable({ darkMode: true });
     const table = createTableData();
 
-    const { container: headerContainer } = render(TableFilterHeader, { props: { open: true, table } });
-    const { container: panelContainer } = render(TableFilterPanel, { props: { open: true, table } });
+    const { container: headerContainer } = render(TableFilterHeader, {
+      props: { open: true, table },
+    });
+    const { container: panelContainer } = render(TableFilterPanel, {
+      props: { open: true, table },
+    });
     const { container: drawerContainer } = render(TableFilterDrawer, {
       props: { open: true, teleport: false, table },
     });
 
-    expect(headerContainer.querySelector('.zonvoir-table-filter-header')!.className.split(/\s+/)).toEqual(
+    expect(
+      headerContainer.querySelector('.zonvoir-table-filter-header')!.className.split(/\s+/),
+    ).toEqual(
       expect.arrayContaining(['dark', 'bg-slate-900', 'border-slate-800', 'text-slate-100']),
     );
-    expect(panelContainer.querySelector('.zonvoir-table-filter-panel')!.className.split(/\s+/)).toEqual(
+    expect(
+      panelContainer.querySelector('.zonvoir-table-filter-panel')!.className.split(/\s+/),
+    ).toEqual(
       expect.arrayContaining(['dark', 'bg-slate-900', 'border-slate-800', 'text-slate-100']),
     );
     expect(drawerContainer.querySelector('[role="dialog"]')!.className.split(/\s+/)).toEqual(
       expect.arrayContaining(['dark', 'bg-slate-900', 'border-slate-800', 'text-slate-100']),
     );
-    expect(panelContainer.querySelector('[role="combobox"]')!.className).toContain('dark:bg-slate-800');
+    expect(panelContainer.querySelector('[role="combobox"]')!.className).toContain(
+      'dark:bg-slate-800',
+    );
     expect(panelContainer.querySelector('input')!.className).toContain('dark:bg-slate-800');
-    expect(panelContainer.querySelector('[data-filter-key] label')!.className).toContain('text-slate-200');
-    expect(drawerContainer.querySelector('[role="combobox"]')!.className).toContain('dark:bg-slate-800');
+    expect(panelContainer.querySelector('[data-filter-key] label')!.className).toContain(
+      'text-slate-200',
+    );
+    expect(drawerContainer.querySelector('[role="combobox"]')!.className).toContain(
+      'dark:bg-slate-800',
+    );
     expect(drawerContainer.querySelector('input')!.className).toContain('dark:bg-slate-800');
   });
 
@@ -368,8 +390,12 @@ describe('table configuration', () => {
     configureTable({ darkMode: false });
     const table = createTableData();
 
-    const { container: headerContainer } = render(TableFilterHeader, { props: { open: true, table } });
-    const { container: panelContainer } = render(TableFilterPanel, { props: { open: true, table } });
+    const { container: headerContainer } = render(TableFilterHeader, {
+      props: { open: true, table },
+    });
+    const { container: panelContainer } = render(TableFilterPanel, {
+      props: { open: true, table },
+    });
     const { container: drawerContainer } = render(TableFilterDrawer, {
       props: { open: true, teleport: false, table },
     });
@@ -380,7 +406,9 @@ describe('table configuration', () => {
     expect(panelRoot.className.split(/\s+/)).not.toContain('bg-slate-900');
 
     const drawerDialog = drawerContainer.querySelector('[role="dialog"]')!;
-    expect(drawerContainer.querySelector('.zonvoir-table-filter-drawer')!.getAttribute('data-dark-mode')).toBe('disabled');
+    expect(
+      drawerContainer.querySelector('.zonvoir-table-filter-drawer')!.getAttribute('data-dark-mode'),
+    ).toBe('disabled');
     expect(drawerDialog.className.split(/\s+/)).toContain('bg-white');
     expect(drawerDialog.className.split(/\s+/)).not.toContain('bg-slate-900');
 
@@ -389,7 +417,10 @@ describe('table configuration', () => {
     );
     expect(headerClasses.some((cls) => cls.startsWith('dark:'))).toBe(false);
 
-    for (const input of [panelContainer.querySelector('input')!, drawerContainer.querySelector('input')!]) {
+    for (const input of [
+      panelContainer.querySelector('input')!,
+      drawerContainer.querySelector('input')!,
+    ]) {
       expect(input.className.split(/\s+/)).toContain('bg-white');
       expect(input.className.split(/\s+/)).not.toContain('bg-slate-800');
       expect(input.className.split(/\s+/)).not.toContain('dark:bg-slate-800');

@@ -1,6 +1,12 @@
 <script module lang="ts">
   import type { CustomActionHandler } from '../hooks/useActions.svelte.js';
-  import type { TableAction, TableDefinition, TableMetaValue, TableRow, TableRowKey } from '../types/table.js';
+  import type {
+    TableAction,
+    TableDefinition,
+    TableMetaValue,
+    TableRow,
+    TableRowKey,
+  } from '../types/table.js';
 
   export type BulkActionExecutionPayload = { action: TableAction; response?: TableMetaValue };
   type SelectionMode = 'page' | 'all';
@@ -18,11 +24,13 @@
 </script>
 
 <script lang="ts">
-  import { dispatchCustomAction, useCustomActionHandler } from '../hooks/useTableContext.svelte.js';
-  import { executeTableAction, usesBrowserNavigation } from '../hooks/useActions.svelte.js';
+  import { useCustomActionHandler } from '../hooks/useTableContext.svelte.js';
+  import { runActionClick } from '../hooks/actionRunner.js';
   import { safeNavigationUrl } from '../helpers/safeUrl.js';
   import CommonButton from './Common/CommonButton.svelte';
-  import TableActionConfirmDialog, { type TableActionConfirmDialogRef } from './TableActionConfirmDialog.svelte';
+  import TableActionConfirmDialog, {
+    type TableActionConfirmDialogRef,
+  } from './TableActionConfirmDialog.svelte';
   import CommonDropdown from './Common/CommonDropdown.svelte';
   import { useTableConfiguration } from '../config/tableConfig.svelte.js';
 
@@ -43,7 +51,9 @@
   let loadingAction = $state<string | null>(null);
   let actionConfirmDialogRef = $state<TableActionConfirmDialogRef | null>(null);
 
-  const setLoadingAction = (updater: string | null | ((prev: string | null) => string | null)): void => {
+  const setLoadingAction = (
+    updater: string | null | ((prev: string | null) => string | null),
+  ): void => {
     loadingAction = typeof updater === 'function' ? updater(loadingAction) : updater;
   };
 
@@ -54,67 +64,19 @@
   const isDisabled = (action: TableAction): boolean =>
     Boolean(action.disabled) || selectedKeys.length === 0 || loadingAction === action.key;
 
-  const keyForRow = (): TableRowKey | null => {
-    const key: string | null = table.rowSelectionKey;
-
-    if (!key || !row) {
-      return null;
-    }
-
-    const value = row[key];
-
-    return typeof value === 'string' || typeof value === 'number' ? value : null;
-  };
-
-  const performAction = (action: TableAction): void => {
-    const keys: TableRowKey[] = row
-      ? [keyForRow()].filter((key): key is TableRowKey => key !== null)
-      : selectedKeys;
-
-    executeTableAction({
-      action,
-      table,
-      keys,
+  const execute = (action: TableAction, event: MouseEvent): void =>
+    runActionClick(action, event, {
+      table: table,
+      row,
+      selectedKeys,
       selectionMode,
       setLoadingAction,
       onExecuted,
-      onCustom: (targetAction, targetKeys) =>
-        dispatchCustomAction({
-          action: targetAction,
-          keys: targetKeys,
-          setLoadingAction,
-          hasChildListener: Boolean(onCustomAction),
-          onCustomAction,
-          parentHandler: customActionHandler,
-          context: { selectionMode },
-          onExecuted,
-        }),
+      onCustomAction,
+      customActionHandler,
+      actionConfirmDialogRef,
+      isDisabled,
     });
-  };
-
-  const execute = (action: TableAction, event: MouseEvent): void => {
-    event.stopPropagation();
-
-    if (isDisabled(action)) {
-      event.preventDefault();
-      return;
-    }
-
-    if (action.url?.url && usesBrowserNavigation(event, action.url)) {
-      if (action.url.download && action.confirm && actionConfirmDialogRef?.confirm(action, performAction)) {
-        event.preventDefault();
-      }
-      return;
-    }
-
-    event.preventDefault();
-
-    if (actionConfirmDialogRef?.confirm(action, performAction)) {
-      return;
-    }
-
-    performAction(action);
-  };
 </script>
 
 {#if visibleActions.length > 0}
@@ -158,7 +120,9 @@
             execute(action, event);
           }}
         >
-          <span>{loadingAction === action.key ? tableConfig.labels.working : actionText(action)}</span>
+          <span
+            >{loadingAction === action.key ? tableConfig.labels.working : actionText(action)}</span
+          >
         </CommonButton>
       {/each}
     {/snippet}

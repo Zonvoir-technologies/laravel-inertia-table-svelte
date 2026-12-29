@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useColumnPersistence } from '../src/hooks/useColumnPersistence.svelte';
 import { mountHook } from './hooks/runeBox.svelte';
@@ -13,6 +14,19 @@ describe('useColumnPersistence', () => {
   afterEach(() => {
     globalThis.fetch = originalFetch;
     vi.useRealTimers();
+  });
+
+  it('flushes a delayed save and reports server errors on unmount', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    const onError = vi.fn();
+    const { result, unmount } = mountHook(() =>
+      useColumnPersistence({ tableName: 'users', onError }),
+    );
+    flushSync();
+    const saved = result.persistColumnOrder(['email', 'name']);
+    unmount();
+    expect(await saved).toBe(false);
+    expect(onError).toHaveBeenCalledWith(expect.stringContaining('500'));
   });
 
   it('persists column order to the endpoint with debounce', async () => {

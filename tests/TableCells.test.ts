@@ -74,7 +74,10 @@ describe('Table Cells', () => {
       },
     });
 
-    expect(container.querySelector('[data-test="table-image-icon"]')).toHaveAttribute('data-icon', 'user');
+    expect(container.querySelector('[data-test="table-image-icon"]')).toHaveAttribute(
+      'data-icon',
+      'user',
+    );
     expect(container.querySelector('[data-test="table-image"]')).toBeNull();
   });
 
@@ -96,7 +99,9 @@ describe('Table Cells', () => {
       },
     });
 
-    expect(container.querySelector('[data-test="table-image-wrapper"]')?.className).toContain('flex-row-reverse');
+    expect(container.querySelector('[data-test="table-image-wrapper"]')?.className).toContain(
+      'flex-row-reverse',
+    );
   });
 
   it('renders an overflow indicator when image limits hide images', () => {
@@ -138,7 +143,9 @@ describe('Table Cells', () => {
             {
               id: 1,
               avatar: '/avatars/ada.png',
-              _column_images: { avatar: imageConfig({ width: 40, height: 24, size: 'extra-large' }) },
+              _column_images: {
+                avatar: imageConfig({ width: 40, height: 24, size: 'extra-large' }),
+              },
             },
           ],
         },
@@ -149,6 +156,8 @@ describe('Table Cells', () => {
     expect(image.style.width).toBe('40px');
     expect(image.style.height).toBe('24px');
     expect(image.className).not.toContain('size-10');
-    expect(container.querySelector('tbody td[data-column="avatar"]')?.textContent).not.toContain('/avatars/ada.png');
+    expect(container.querySelector('tbody td[data-column="avatar"]')?.textContent).not.toContain(
+      '/avatars/ada.png',
+    );
   });
 });

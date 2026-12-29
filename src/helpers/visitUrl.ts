@@ -13,6 +13,7 @@ export type VisitUrlOptions = {
   onSuccess?: () => void;
   onError?: (errors: Record<string, string | string[]>) => void;
   onCancel?: () => void;
+  onStart?: () => void;
   onFinish?: () => void;
 };
 
@@ -20,6 +21,6 @@ export function visitUrl(url: string, options: VisitUrlOptions = {}): void {
   router.visit(url, {
     preserveState: true,
     preserveScroll: true,
-    ...options
+    ...options,
   });
 }

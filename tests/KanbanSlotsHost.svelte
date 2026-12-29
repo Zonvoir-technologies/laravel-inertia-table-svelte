@@ -24,10 +24,7 @@
     renderFooter={footerSlot}
   />
 {:else if mode === 'board-drag-slot' && kanbanProps}
-  <KanbanBoard
-    {...kanbanProps}
-    renderCard={dragCardSlot}
-  />
+  <KanbanBoard {...kanbanProps} renderCard={dragCardSlot} />
 {:else if mode === 'view-switcher-slot' && tableProps}
   <Table
     {...tableProps}
@@ -55,11 +52,7 @@
 
 {#snippet dragCardSlot({ card, draggable, onDragStart }: KanbanCardSlotProps)}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="custom-drag-card"
-    {draggable}
-    ondragstart={onDragStart}
-  >
+  <div class="custom-drag-card" {draggable} ondragstart={onDragStart}>
     {card.title}
   </div>
 {/snippet}

@@ -54,7 +54,12 @@
       const trigger: DOMRect = triggerRef.getBoundingClientRect();
       const tooltip: DOMRect = tooltipRef.getBoundingClientRect();
       const padding = 8;
-      const coordinates: TooltipCoordinates = getTooltipCoordinates(placement, trigger, tooltip, offset);
+      const coordinates: TooltipCoordinates = getTooltipCoordinates(
+        placement,
+        trigger,
+        tooltip,
+        offset,
+      );
 
       const top = clamp(coordinates.top, padding, window.innerHeight - tooltip.height - padding);
       const left = clamp(coordinates.left, padding, window.innerWidth - tooltip.width - padding);

@@ -49,7 +49,10 @@
     };
 
     const precisionValue = column.meta.precision;
-    const precision = Number.isInteger(precisionValue) && Number(precisionValue) >= 0 ? Number(precisionValue) : null;
+    const precision =
+      Number.isInteger(precisionValue) && Number(precisionValue) >= 0
+        ? Number(precisionValue)
+        : null;
 
     const value: TableCellValue = useRawValue(column, row);
     const placeholder: string = stringMeta('placeholder', '-');
@@ -64,9 +67,8 @@
       return String(value);
     }
 
-    const fixedValue: string = precision === null
-      ? String(numericValue)
-      : numericValue.toFixed(precision);
+    const fixedValue: string =
+      precision === null ? String(numericValue) : numericValue.toFixed(precision);
     const isNegative: boolean = fixedValue.startsWith('-');
     const unsignedValue: string = isNegative ? fixedValue.slice(1) : fixedValue;
     const [integerValue = '0', decimalValue] = unsignedValue.split('.');

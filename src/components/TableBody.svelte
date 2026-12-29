@@ -37,7 +37,8 @@
     renderRowPrefix?: Snippet<[{ row: T; rowIndex: number }]>;
     renderCells?: Record<
       string,
-      Snippet<[{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]> | undefined
+      | Snippet<[{ column: TableColumn; row: T; rowIndex: number; value: TableCellValue }]>
+      | undefined
     >;
   };
 </script>
@@ -70,7 +71,8 @@
 
   const tableConfig = $derived(useTableConfiguration());
 
-  const columnAttr = (column: TableColumn): string => column.attribute || column.key || column.name || '';
+  const columnAttr = (column: TableColumn): string =>
+    column.attribute || column.key || column.name || '';
   const hasEditor = (row: T, column: TableColumn): boolean =>
     Boolean(column.editor || row._column_editing?.[columnAttr(column)]);
 
@@ -101,24 +103,31 @@
   };
 
   const cellValueFor = (row: T, column: TableColumn, rowIndex: number): TableCellValue =>
-    (column.type === 'serial-number' ? rowNumberStart + rowIndex : row[columnAttr(column)]) as TableCellValue;
+    (column.type === 'serial-number'
+      ? rowNumberStart + rowIndex
+      : row[columnAttr(column)]) as TableCellValue;
 </script>
 
 <tbody class={tableConfig.classes.tbody}>
   {#each rows as row, rowIndex (renderKeyForRow(row, rowIndex))}
-    <TableRowComponent {row} clickable={Boolean(hasRowClickListener || row._url)} onClick={emitRowClick}>
+    <TableRowComponent
+      {row}
+      clickable={Boolean(hasRowClickListener || row._url)}
+      onClick={emitRowClick}
+    >
       {#if renderRow}
         {@render renderRow({ row, rowIndex, columns, emitCellClick })}
       {:else}
         {@render renderRowPrefix?.({ row, rowIndex })}
         {#each columns as column (column.attribute)}
           {@const value = cellValueFor(row, column, rowIndex)}
-          {@const cellRenderer = renderCells?.[column.attribute] ?? renderCells?.[`cell(${column.attribute})`]}
+          {@const cellRenderer =
+            renderCells?.[column.attribute] ?? renderCells?.[`cell(${column.attribute})`]}
           <TableCell
             {column}
             {row}
             {value}
-            clickable
+            clickable={Boolean(hasRowClickListener || row._url)}
             {autoVisit}
             hasClickListener={hasCellClickListener}
             stickyOffset={stickyOffsets[column.attribute]}
@@ -136,7 +145,10 @@
                 {autoVisit}
                 onInteraction={(event) =>
                   emitCellClick({
-                    name: row._column_editing?.[columnAttr(column)]?.emit ?? column.editor?.emit ?? 'cell-click',
+                    name:
+                      row._column_editing?.[columnAttr(column)]?.emit ??
+                      column.editor?.emit ??
+                      'cell-click',
                     row,
                     column,
                     value,
@@ -146,21 +158,11 @@
                 onError={(message) => onEditError?.(message)}
               >
                 {#snippet children({ row: editedRow })}
-                  <CellValue
-                    {column}
-                    row={editedRow}
-                    {rowIndex}
-                    {rowNumberStart}
-                  />
+                  <CellValue {column} row={editedRow} {rowIndex} {rowNumberStart} />
                 {/snippet}
               </EditableValue>
             {:else}
-              <CellValue
-                {column}
-                {row}
-                {rowIndex}
-                {rowNumberStart}
-              />
+              <CellValue {column} {row} {rowIndex} {rowNumberStart} />
             {/if}
           </TableCell>
         {/each}

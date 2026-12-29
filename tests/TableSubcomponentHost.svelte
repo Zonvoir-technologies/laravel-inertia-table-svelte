@@ -11,7 +11,13 @@
   import type { CustomActionHandler } from '../src/hooks/useActions.svelte';
   import type { CustomFilterSlotProps } from '../src/hooks/useTableContext.svelte';
   import type { FilterDefinition } from '../src/hooks/useTableFilters.svelte';
-  import type { TableAction, TableExport, TableResource, TableRow, TableRowKey } from '../src/types/table';
+  import type {
+    TableAction,
+    TableExport,
+    TableResource,
+    TableRow,
+    TableRowKey,
+  } from '../src/types/table';
 
   let {
     mode,
@@ -24,6 +30,7 @@
     selectedKeys = [],
     onCustomAction,
     onExecuted,
+    onError,
     onSlotCaptured,
     filters = [],
   }: {
@@ -45,6 +52,7 @@
     selectedKeys?: TableRowKey[];
     onCustomAction?: CustomActionHandler;
     onExecuted?: (payload: unknown) => void;
+    onError?: (payload: unknown) => void;
     onSlotCaptured?: (props: CustomFilterSlotProps) => void;
     filters?: FilterDefinition[];
   } = $props();
@@ -73,31 +81,19 @@
 {#if mode === 'nested-actions' && tableData}
   <Table {...tableProps} table={tableData}>
     {#snippet renderActions({ table })}
-      <TableActions
-        {table}
-        {selectedKeys}
-        {actions}
-        {onCustomAction}
-        {onExecuted}
-      />
+      <TableActions {table} {selectedKeys} {actions} {onCustomAction} {onExecuted} />
     {/snippet}
   </Table>
 {:else if mode === 'nested-bulk' && tableData}
   <Table {...tableProps} table={tableData}>
     {#snippet renderActions({ table })}
-      <TableBulkActions
-        {table}
-        {selectedKeys}
-        {actions}
-        {onCustomAction}
-        {onExecuted}
-      />
+      <TableBulkActions {table} {selectedKeys} {actions} {onCustomAction} {onExecuted} />
     {/snippet}
   </Table>
 {:else if mode === 'nested-exports' && tableData}
   <Table {...tableProps} table={tableData}>
     {#snippet renderExports()}
-      <TableExports exports={exportsList} {onExecuted} />
+      <TableExports exports={exportsList} {onExecuted} {onError} />
     {/snippet}
   </Table>
 {:else if mode === 'table-body' && bodyProps}

@@ -35,11 +35,7 @@
     {@render children()}
   {:else}
     {#if icon}
-      <CommonIcon
-        {icon}
-        class="mb-1.5 h-6 w-6 opacity-40"
-        aria-hidden="true"
-      />
+      <CommonIcon {icon} class="mb-1.5 h-6 w-6 opacity-40" aria-hidden="true" />
     {/if}
     <p class="font-medium">{resolvedTitle}</p>
     {#if message}

@@ -56,10 +56,7 @@
             {/if}
             {#if message}
               <p
-                class={[
-                  'text-sm text-slate-500',
-                  darkState.isDark ? 'dark:text-slate-400' : '',
-                ]
+                class={['text-sm text-slate-500', darkState.isDark ? 'dark:text-slate-400' : '']
                   .filter(Boolean)
                   .join(' ')}
               >

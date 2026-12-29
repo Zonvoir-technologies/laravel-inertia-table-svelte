@@ -13,7 +13,10 @@
 
   let { column, row }: DateTimeColumnProps = $props();
 
-  const displayValue = $derived(formatDateValue(column, useRawValue(column, row)));
+  import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
+  const displayValue = $derived(
+    formatDateValue(column, useRawValue(column, row), false, useTableConfiguration().labels.locale),
+  );
 </script>
 
 <span>{displayValue}</span>

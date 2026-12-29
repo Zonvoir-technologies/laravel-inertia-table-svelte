@@ -100,7 +100,9 @@ describe('Table Actions', () => {
       },
     });
 
-    const button = container.querySelector('tbody td[data-column="actions"] button') as HTMLButtonElement;
+    const button = container.querySelector(
+      'tbody td[data-column="actions"] button',
+    ) as HTMLButtonElement;
     fireEvent.click(button);
 
     expect(onCustomAction).toHaveBeenCalledWith(
@@ -145,7 +147,9 @@ describe('Table Actions', () => {
       },
     });
 
-    const button = container.querySelector('tbody td[data-column="actions"] button[aria-label="Delete"]')!;
+    const button = container.querySelector(
+      'tbody td[data-column="actions"] button[aria-label="Delete"]',
+    )!;
     expect(button).not.toBeNull();
     expect(button.textContent).toBe('');
     expect(button.className).toContain('w-8');
@@ -157,7 +161,9 @@ describe('Table Actions', () => {
         selectable: false,
         table: {
           name: 'Users',
-          columns: [{ attribute: 'actions', label: 'Actions', type: 'action', meta: { dropdown: true } }],
+          columns: [
+            { attribute: 'actions', label: 'Actions', type: 'action', meta: { dropdown: true } },
+          ],
           rows: [
             {
               id: 1,
@@ -176,7 +182,9 @@ describe('Table Actions', () => {
       },
     });
 
-    fireEvent.click(container.querySelector('tbody td[data-column="actions"] button[aria-label="Row actions"]')!);
+    fireEvent.click(
+      container.querySelector('tbody td[data-column="actions"] button[aria-label="Row actions"]')!,
+    );
     expect(document.body.querySelector('[role="menuitem"]')?.textContent).toBe('Delete');
   });
 
@@ -214,16 +222,26 @@ describe('Table Actions', () => {
       },
     });
 
-    fireEvent.click(container.querySelector('tbody td[data-column="actions"] button[aria-label="Delete"]')!);
-    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain('Delete Ada?');
+    fireEvent.click(
+      container.querySelector('tbody td[data-column="actions"] button[aria-label="Delete"]')!,
+    );
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      'Delete Ada?',
+    );
     expect(router.visit).not.toHaveBeenCalled();
 
-    const dialogButtons = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'));
+    const dialogButtons = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+    );
     fireEvent.click(dialogButtons.find((b) => b.textContent?.includes('Keep user'))!);
     expect(router.visit).not.toHaveBeenCalled();
 
-    fireEvent.click(container.querySelector('tbody td[data-column="actions"] button[aria-label="Delete"]')!);
-    const confirmButtons = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'));
+    fireEvent.click(
+      container.querySelector('tbody td[data-column="actions"] button[aria-label="Delete"]')!,
+    );
+    const confirmButtons = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+    );
     fireEvent.click(confirmButtons.find((b) => b.textContent?.includes('Delete user'))!);
 
     expect(router.visit).toHaveBeenCalledWith(
@@ -254,7 +272,13 @@ describe('Table Actions', () => {
             {
               id: 1,
               _actions: [
-                { key: 'delete', label: 'Delete', type: 'action', endpoint: '/table/actions', disabled: true },
+                {
+                  key: 'delete',
+                  label: 'Delete',
+                  type: 'action',
+                  endpoint: '/table/actions',
+                  disabled: true,
+                },
               ],
             },
           ],
@@ -263,7 +287,9 @@ describe('Table Actions', () => {
       },
     });
 
-    const button = container.querySelector('tbody td[data-column="actions"] button[aria-label="Delete"]') as HTMLButtonElement;
+    const button = container.querySelector(
+      'tbody td[data-column="actions"] button[aria-label="Delete"]',
+    ) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(button.getAttribute('aria-disabled')).toBe('true');
 
@@ -277,7 +303,10 @@ describe('Table Actions', () => {
         table: {
           name: 'Users',
           columns: [{ attribute: 'name', label: 'Name' }],
-          rows: [{ id: 1, name: 'Ada' }, { id: 2, name: 'Grace' }],
+          rows: [
+            { id: 1, name: 'Ada' },
+            { id: 2, name: 'Grace' },
+          ],
           pagination: {
             enabled: true,
             currentPage: 1,
@@ -287,7 +316,15 @@ describe('Table Actions', () => {
             total: 42,
           },
           meta: { table: 'UsersTable' },
-          actions: [{ key: 'archive', label: 'Archive', type: 'action', endpoint: '/bulk/archive', bulk: true }],
+          actions: [
+            {
+              key: 'archive',
+              label: 'Archive',
+              type: 'action',
+              endpoint: '/bulk/archive',
+              bulk: true,
+            },
+          ],
           hasBulkActions: true,
         },
       },
@@ -366,7 +403,9 @@ describe('TableActions direct unit paths', () => {
     );
 
     fireEvent.click(triggers[1]);
-    expect(onExecuted).toHaveBeenCalledWith(expect.objectContaining({ action: expect.objectContaining({ key: 'local' }) }));
+    expect(onExecuted).toHaveBeenCalledWith(
+      expect.objectContaining({ action: expect.objectContaining({ key: 'local' }) }),
+    );
   });
 
   it('uses a dropdown action menu and omits hidden actions', () => {
@@ -393,10 +432,25 @@ describe('TableActions direct unit paths', () => {
       props: {
         actions: [
           { key: 'custom', label: 'Custom', type: 'custom' },
-          { key: 'external', label: 'External', type: 'link', url: { url: 'https://example.test', target: '_blank' } },
-          { key: 'archive', label: 'Archive', type: 'action', endpoint: '/users/archive', data: { source: 'table' } },
+          {
+            key: 'external',
+            label: 'External',
+            type: 'link',
+            url: { url: 'https://example.test', target: '_blank' },
+          },
+          {
+            key: 'archive',
+            label: 'Archive',
+            type: 'action',
+            endpoint: '/users/archive',
+            data: { source: 'table' },
+          },
         ],
-        table: makeTableDefinition({ name: 'Users', rowSelectionKey: 'uuid', meta: { table: 'UsersTable' } }),
+        table: makeTableDefinition({
+          name: 'Users',
+          rowSelectionKey: 'uuid',
+          meta: { table: 'UsersTable' },
+        }),
         row: { uuid: 'user-a' },
         onExecuted,
       },
@@ -404,11 +458,17 @@ describe('TableActions direct unit paths', () => {
 
     const triggers = container.querySelectorAll('a, button');
     fireEvent.click(triggers[0]);
-    expect(onExecuted).toHaveBeenNthCalledWith(1, expect.objectContaining({ action: expect.objectContaining({ key: 'custom' }) }));
+    expect(onExecuted).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ action: expect.objectContaining({ key: 'custom' }) }),
+    );
 
     fireEvent.click(triggers[1]);
     expect(open).toHaveBeenCalledWith('https://example.test', '_blank', 'noopener,noreferrer');
-    expect(onExecuted).toHaveBeenNthCalledWith(2, expect.objectContaining({ action: expect.objectContaining({ key: 'external' }) }));
+    expect(onExecuted).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ action: expect.objectContaining({ key: 'external' }) }),
+    );
 
     fireEvent.click(triggers[2]);
     expect(router.visit).toHaveBeenCalledWith(
@@ -421,7 +481,10 @@ describe('TableActions direct unit paths', () => {
 
     const options = vi.mocked(router.visit).mock.calls[0][1] as { onFinish: () => void };
     options.onFinish();
-    expect(onExecuted).toHaveBeenNthCalledWith(3, expect.objectContaining({ action: expect.objectContaining({ key: 'archive' }) }));
+    expect(onExecuted).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ action: expect.objectContaining({ key: 'archive' }) }),
+    );
 
     rerender({
       actions: [

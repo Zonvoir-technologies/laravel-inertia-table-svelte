@@ -13,14 +13,23 @@ import type {
 import { jsonRequestHeaders } from '../helpers/requestHeaders.js';
 import { sameOriginUrl } from '../helpers/safeUrl.js';
 
+import { defaultTableConfiguration, type TableLabels } from '../config/tableConfig.svelte.js';
 export interface UseKanbanOptions {
+  labels?: TableLabels;
   table?: TableDefinition;
   useInertia?: boolean;
   dataKey?: string;
   preferenceEndpoint?: string;
-  onCardMoved?: (payload: { cardId: string | number; fromColumn: string; toColumn: string; card?: KanbanCardPayload }) => void;
+  onCardMoved?: (payload: {
+    cardId: string | number;
+    fromColumn: string;
+    toColumn: string;
+    card?: KanbanCardPayload;
+  }) => void;
   onCardReordered?: (payload: { column: string; ids: Array<string | number> }) => void;
   onColumnsReordered?: (columnKeys: string[]) => void;
+  /** For history readers that retain immutable snapshots. */
+  onHistorySnapshot?: (columns: KanbanColumnPayload[]) => void | Promise<void>;
   onStateCommitted?: (columns: KanbanColumnPayload[]) => void | Promise<void>;
   onLoadMore?: (payload: { column: string; page: number }) => void;
   onError?: (error: string) => void;
@@ -39,11 +48,14 @@ const mutationEndpoint = (value: string): string => {
 
 const safeCardPatch = (value: KanbanCardPayload): Partial<KanbanCardPayload> =>
   Object.fromEntries(
-    Object.entries(value).filter(([key]) => !['__proto__', 'prototype', 'constructor'].includes(key)),
+    Object.entries(value).filter(
+      ([key]) => !['__proto__', 'prototype', 'constructor'].includes(key),
+    ),
   ) as Partial<KanbanCardPayload>;
 
 const arraysEqual = <T extends string | number>(left: T[], right: T[]): boolean =>
-  left.length === right.length && left.every((value, index) => String(value) === String(right[index]));
+  left.length === right.length &&
+  left.every((value, index) => String(value) === String(right[index]));
 
 const cloneColumn = (column: KanbanColumnPayload): KanbanColumnPayload => ({
   ...column,
@@ -51,13 +63,16 @@ const cloneColumn = (column: KanbanColumnPayload): KanbanColumnPayload => ({
   cards: column.cards.map((card) => ({
     ...card,
     values: card.values ? { ...card.values } : undefined,
-    allowed: card.allowed ? { ...card.allowed, destinations: [...(card.allowed.destinations ?? [])] } : undefined,
+    allowed: card.allowed
+      ? { ...card.allowed, destinations: [...(card.allowed.destinations ?? [])] }
+      : undefined,
     actions: card.actions ? [...card.actions] : undefined,
   })),
   pagination: { ...column.pagination },
 });
 
-const cloneColumns = (source: KanbanColumnPayload[]): KanbanColumnPayload[] => source.map(cloneColumn);
+const cloneColumns = (source: KanbanColumnPayload[]): KanbanColumnPayload[] =>
+  source.map(cloneColumn);
 
 const mergeColumnsFromPayload = (
   payload: KanbanPayload,
@@ -68,13 +83,11 @@ const mergeColumnsFromPayload = (
 
   return payload.columns.map((newColumn) => {
     const existing = existingMap.get(newColumn.key);
-    const isIncremental = existing
-      && sameDataSet
-      && newColumn.pagination.page === existing.pagination.page + 1;
+    const isIncremental =
+      existing && sameDataSet && newColumn.pagination.page === existing.pagination.page + 1;
 
-    const isOlderPage = existing
-      && sameDataSet
-      && newColumn.pagination.page < existing.pagination.page;
+    const isOlderPage =
+      existing && sameDataSet && newColumn.pagination.page < existing.pagination.page;
 
     if (isIncremental) {
       const existingCardIds = new Set(existing.cards.map((card) => String(card.id)));
@@ -114,7 +127,11 @@ const findCardIn = (
   return null;
 };
 
-const adjustColumnCount = (column: KanbanColumnPayload, delta: number, previousLength: number): void => {
+const adjustColumnCount = (
+  column: KanbanColumnPayload,
+  delta: number,
+  previousLength: number,
+): void => {
   if (typeof column.count === 'number') {
     column.count = Math.max(0, column.count + delta);
     if (column.metric === previousLength || column.metric === column.count - delta) {
@@ -133,8 +150,18 @@ const moveCardInColumns = (
   destinationColumnKey: string,
   targetIndex?: number,
   cardPatch?: Partial<KanbanCardPayload>,
-): { nextColumns: KanbanColumnPayload[]; movedCard: KanbanCardPayload | null; fromColumnKey: string | null; originalIndex: number } => {
-  const nextColumns = cloneColumns(sourceColumns);
+): {
+  nextColumns: KanbanColumnPayload[];
+  movedCard: KanbanCardPayload | null;
+  fromColumnKey: string | null;
+  originalIndex: number;
+} => {
+  const nextColumns = sourceColumns.map((column) =>
+    column.key === destinationColumnKey ||
+    column.cards.some((card) => String(card.id) === String(cardId))
+      ? { ...column, cards: [...column.cards] }
+      : column,
+  );
   const found = findCardIn(nextColumns, cardId);
   const nextDest = nextColumns.find((c) => c.key === destinationColumnKey);
   if (!found || !nextDest) {
@@ -173,7 +200,7 @@ const reorderIdsInColumn = (
   columnKey: string,
   orderIds: Array<string | number>,
 ): KanbanColumnPayload[] => {
-  const nextColumns = cloneColumns(sourceColumns);
+  const nextColumns = sourceColumns.map((item) => (item.key === columnKey ? { ...item } : item));
   const targetCol = nextColumns.find((c) => c.key === columnKey);
   if (!targetCol) return sourceColumns;
 
@@ -217,13 +244,16 @@ export function useKanban(
   options: UseKanbanOptions | (() => UseKanbanOptions) = {},
 ) {
   const getKanban = () => (typeof kanbanSource === 'function' ? kanbanSource() : kanbanSource);
+  const labels = () => getOptions().labels ?? defaultTableConfiguration.labels;
   const getOptions = () => (typeof options === 'function' ? options() : options);
 
   const initialSource = getKanban();
-  const initialColumns = initialSource?.columns ? mergeColumnsFromPayload(initialSource, [], true) : [];
+  const initialColumns = initialSource?.columns
+    ? mergeColumnsFromPayload(initialSource, [], true)
+    : [];
 
   let columns = $state.raw<KanbanColumnPayload[]>(initialColumns);
-  let committedColumns: KanbanColumnPayload[] = cloneColumns(initialColumns);
+  let committedColumns: KanbanColumnPayload[] = initialColumns;
   const inFlightCardIds = new SvelteSet<string>();
   const inFlightColumnKeys = new SvelteSet<string>();
   let errorMessage = $state<string | null>(null);
@@ -244,7 +274,10 @@ export function useKanban(
 
     const sameDataSet = prevDataKey === undefined || dataKey === prevDataKey;
     const nextCols = mergeColumnsFromPayload(payload, columns, sameDataSet);
-    const nextCommitted = mergeColumnsFromPayload(payload, committedColumns, sameDataSet);
+    const nextCommitted =
+      columns === committedColumns
+        ? nextCols
+        : mergeColumnsFromPayload(payload, committedColumns, sameDataSet);
     committedColumns = nextCommitted;
     columns = nextCols;
     prevDataKey = dataKey;
@@ -273,7 +306,11 @@ export function useKanban(
 
   const commitState = async (): Promise<void> => {
     try {
-      await getOptions().onStateCommitted?.(cloneColumns(committedColumns));
+      const { onHistorySnapshot, onStateCommitted } = getOptions();
+      const snapshot = committedColumns;
+      // The board only reads these immutable snapshots. Public callbacks can mutate their copy.
+      if (onHistorySnapshot) await onHistorySnapshot(snapshot);
+      if (onStateCommitted) await onStateCommitted(cloneColumns(snapshot));
     } catch {
       // History synchronization must never roll back a mutation already accepted by the server.
     }
@@ -312,7 +349,9 @@ export function useKanban(
     const cardInfo = findCardIn(sourceColumns, cardId);
     if (!cardInfo) return { nextColumns: sourceColumns, updatedCard: null };
 
-    const nextColumns = cloneColumns(sourceColumns);
+    const nextColumns = sourceColumns.map((item) =>
+      item === cardInfo.column ? { ...item, cards: [...item.cards] } : item,
+    );
     const nextInfo = findCardIn(nextColumns, cardId);
     if (!nextInfo) return { nextColumns: sourceColumns, updatedCard: null };
 
@@ -326,16 +365,34 @@ export function useKanban(
 
     const currentKanban = getKanban();
     const displayAttributes = currentKanban?.displayAttributes;
-    const titleColumnAttr = currentKanban?.titleColumn?.attribute || currentKanban?.titleColumn?.key || currentKanban?.titleColumn?.name;
-    const descColumnAttr = currentKanban?.descriptionColumn?.attribute || currentKanban?.descriptionColumn?.key || currentKanban?.descriptionColumn?.name;
-    const titleAttr = displayAttributes?.title ?? (typeof currentKanban?.title === 'string' ? currentKanban.title : titleColumnAttr);
-    const descAttr = displayAttributes?.description ?? (typeof currentKanban?.description === 'string' ? currentKanban.description : descColumnAttr);
-    const avatarAttr = displayAttributes?.avatar ?? (typeof currentKanban?.avatar === 'string' ? currentKanban.avatar : undefined);
-    const avatarColumnAttr = currentKanban?.avatarColumn?.attribute || currentKanban?.avatarColumn?.key || currentKanban?.avatarColumn?.name;
+    const titleColumnAttr =
+      currentKanban?.titleColumn?.attribute ||
+      currentKanban?.titleColumn?.key ||
+      currentKanban?.titleColumn?.name;
+    const descColumnAttr =
+      currentKanban?.descriptionColumn?.attribute ||
+      currentKanban?.descriptionColumn?.key ||
+      currentKanban?.descriptionColumn?.name;
+    const titleAttr =
+      displayAttributes?.title ??
+      (typeof currentKanban?.title === 'string' ? currentKanban.title : titleColumnAttr);
+    const descAttr =
+      displayAttributes?.description ??
+      (typeof currentKanban?.description === 'string' ? currentKanban.description : descColumnAttr);
+    const avatarAttr =
+      displayAttributes?.avatar ??
+      (typeof currentKanban?.avatar === 'string' ? currentKanban.avatar : undefined);
+    const avatarColumnAttr =
+      currentKanban?.avatarColumn?.attribute ||
+      currentKanban?.avatarColumn?.key ||
+      currentKanban?.avatarColumn?.name;
 
-    if (attribute === titleAttr || attribute === titleColumnAttr) updatedCard.title = value == null ? null : String(value);
-    if (attribute === descAttr || attribute === descColumnAttr) updatedCard.description = value == null ? null : String(value);
-    if (attribute === avatarAttr || (attribute === avatarColumnAttr && image === undefined)) updatedCard.avatar = value == null ? null : String(value);
+    if (attribute === titleAttr || attribute === titleColumnAttr)
+      updatedCard.title = value == null ? null : String(value);
+    if (attribute === descAttr || attribute === descColumnAttr)
+      updatedCard.description = value == null ? null : String(value);
+    if (attribute === avatarAttr || (attribute === avatarColumnAttr && image === undefined))
+      updatedCard.avatar = value == null ? null : String(value);
     if (attribute === avatarColumnAttr && image !== undefined) {
       updatedCard.avatar = image?.url ?? null;
       const images = { ...(updatedCard._column_images ?? {}) };
@@ -351,9 +408,8 @@ export function useKanban(
       );
 
       if (destination && destination !== sourceColumn) {
-        sourceColumn.cards.splice(index, 1);
-        destination.cards.unshift(updatedCard);
-        return { nextColumns, updatedCard };
+        const move = moveCardInColumns(sourceColumns, cardId, destination.key, 0, updatedCard);
+        return { nextColumns: move.nextColumns, updatedCard: move.movedCard };
       }
     }
 
@@ -432,7 +488,13 @@ export function useKanban(
     targetIndex: number | undefined,
     patch: Partial<KanbanCardPayload> | undefined,
   ): Promise<void> => {
-    const result = moveCardInColumns(committedColumns, cardId, destinationColumnKey, targetIndex, patch);
+    const result = moveCardInColumns(
+      committedColumns,
+      cardId,
+      destinationColumnKey,
+      targetIndex,
+      patch,
+    );
     if (result.movedCard) {
       committedColumns = result.nextColumns;
       await commitState();
@@ -472,7 +534,7 @@ export function useKanban(
     const movedCard = optimistic.movedCard ?? { ...card, group: destCol.value };
     columns = optimistic.nextColumns;
 
-    statusMessage = `Moving card "${card.title || cardId}" to ${destCol.label}...`;
+    statusMessage = labels().movingCard(String(card.title || cardId), String(destCol.label));
 
     const currentKanban = getKanban();
     const currentOptions = getOptions();
@@ -493,7 +555,9 @@ export function useKanban(
 
       if (patch) {
         finalMovedCard = { ...movedCard, ...patch };
-        const refreshed = cloneColumns(columns);
+        const refreshed = columns.map((column) =>
+          column.key === destinationColumnKey ? { ...column, cards: [...column.cards] } : column,
+        );
         const info = findCardIn(refreshed, cardId);
         if (info) {
           info.column.cards.splice(info.index, 1, finalMovedCard);
@@ -505,7 +569,7 @@ export function useKanban(
         await commitMove(cardId, destinationColumnKey, targetIndex, patch);
       }
 
-      statusMessage = `Card "${card.title || cardId}" moved to ${destCol.label}`;
+      statusMessage = labels().cardMoved(String(card.title || cardId), String(destCol.label));
       getOptions().onCardMoved?.({
         cardId,
         fromColumn: sourceCol.key,
@@ -523,7 +587,7 @@ export function useKanban(
 
       const message = err instanceof Error ? err.message : 'Failed to move card';
       errorMessage = message;
-      statusMessage = `Failed to move card: ${message}`;
+      statusMessage = labels().moveFailed(String(message));
       getOptions().onError?.(message);
 
       return { success: false, error: message };
@@ -559,7 +623,7 @@ export function useKanban(
     errorMessage = null;
 
     columns = reorderIdsInColumn(columns, columnKey, newCardIds);
-    statusMessage = `Reordering cards in ${column.label}...`;
+    statusMessage = labels().reorderingCards(String(column.label));
 
     const currentOptions = getOptions();
     const configuredEndpoint = currentKanban?.endpoints?.reorder ?? '/zonvoir-table/kanban/reorder';
@@ -589,7 +653,7 @@ export function useKanban(
       committedColumns = reorderIdsInColumn(committedColumns, columnKey, newCardIds);
       await commitState();
 
-      statusMessage = `Cards reordered in ${column.label}`;
+      statusMessage = labels().cardsReordered(String(column.label));
       getOptions().onCardReordered?.({ column: columnKey, ids: newCardIds });
 
       return { success: true };
@@ -598,7 +662,7 @@ export function useKanban(
       columns = reorderIdsInColumn(columns, columnKey, currentIds);
       const message = err instanceof Error ? err.message : 'Failed to reorder cards';
       errorMessage = message;
-      statusMessage = `Failed to reorder cards: ${message}`;
+      statusMessage = labels().reorderFailed(String(message));
       getOptions().onError?.(message);
 
       return { success: false, error: message };
@@ -622,25 +686,33 @@ export function useKanban(
 
     errorMessage = null;
     columns = orderColumnsByKeys(columns, newColumnKeys);
-    statusMessage = 'Reordered columns';
+    statusMessage = labels().columnsReordered();
 
     const currentOptions = getOptions();
     const table = currentOptions.table;
     const configuredEndpoint =
-      currentOptions.preferenceEndpoint ?? (table?.meta?.preferenceEndpoint as string | undefined) ?? '/zonvoir-table/preferences';
+      currentOptions.preferenceEndpoint ??
+      (table?.meta?.preferenceEndpoint as string | undefined) ??
+      '/zonvoir-table/preferences';
     const tableName =
-      currentKanban?.name || currentKanban?.table || table?.name || (table?.meta?.table as string | undefined) || '';
+      currentKanban?.name ||
+      currentKanban?.table ||
+      table?.name ||
+      (table?.meta?.table as string | undefined) ||
+      '';
 
     try {
       const endpoint = mutationEndpoint(configuredEndpoint);
-      // Omit `columns` so we do not overwrite the table view's saved column order.
-      // Requires the Pro backend's StoreTablePreferenceRequest/saveForUser to support partial updates.
+
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: jsonRequestHeaders(),
         credentials: 'same-origin',
         body: JSON.stringify({
           table: tableName,
+          columns: (table?.columns ?? currentKanban?.cardColumns ?? []).map(
+            (column) => column.attribute,
+          ),
           settings: {
             kanban: {
               columns: newColumnKeys,
@@ -651,7 +723,8 @@ export function useKanban(
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
-        const message = errorData?.message ?? `Failed to save column order (status ${response.status})`;
+        const message =
+          errorData?.message ?? `Failed to save column order (status ${response.status})`;
         throw new Error(message);
       }
 
@@ -665,7 +738,7 @@ export function useKanban(
       columns = orderColumnsByKeys(columns, currentKeys);
       const message = err instanceof Error ? err.message : 'Failed to save column order';
       errorMessage = message;
-      statusMessage = `Failed to save column order: ${message}`;
+      statusMessage = labels().saveOrderFailed(String(message));
       getOptions().onError?.(message);
 
       return { success: false, error: message };
@@ -677,7 +750,9 @@ export function useKanban(
     newCards: KanbanCardPayload[],
     pagination: KanbanColumnPagination,
   ): void => {
-    const nextColumns = cloneColumns(columns);
+    const nextColumns = columns.map((item) =>
+      item.key === columnKey ? { ...item, cards: [...item.cards] } : item,
+    );
     const column = nextColumns.find((c) => c.key === columnKey);
     if (!column) {
       return;
@@ -698,7 +773,7 @@ export function useKanban(
     }
 
     const nextPage = column.pagination.page + 1;
-    statusMessage = `Loading more cards for ${column.label}...`;
+    statusMessage = labels().loadingColumnCards(String(column.label));
     getOptions().onLoadMore?.({ column: columnKey, page: nextPage });
   };
 

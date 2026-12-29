@@ -38,12 +38,7 @@
 
 <script lang="ts">
   import { useTableConfiguration } from '../../config/tableConfig.svelte.js';
-  import type {
-    ImageConfig,
-    TableCellValue,
-    TableColumn,
-    TableRow,
-  } from '../../types/table.js';
+  import type { ImageConfig, TableCellValue, TableColumn, TableRow } from '../../types/table.js';
   import CommonIcon from '../Common/CommonIcon.svelte';
   import CommonDropdown from '../Common/CommonDropdown.svelte';
   import TableActions from '../TableActions.svelte';
@@ -63,7 +58,8 @@
     '_actions',
   ]);
 
-  const safeAttribute = (value: string): string | null => (value && !unsafeRowKeys.has(value) ? value : null);
+  const safeAttribute = (value: string): string | null =>
+    value && !unsafeRowKeys.has(value) ? value : null;
   const columnKey = (col: TableColumn): string => col.attribute || col.key || col.name || '';
 
   const fallbackColumn = (key: string): TableColumn => ({
@@ -153,7 +149,9 @@
   const descriptionColumn = $derived(table?.kanban?.descriptionColumn ?? null);
   const avatarColumn = $derived(table?.kanban?.avatarColumn ?? null);
   const titleAttribute = $derived(titleColumn ? safeAttribute(columnKey(titleColumn)) : null);
-  const descriptionAttribute = $derived(descriptionColumn ? safeAttribute(columnKey(descriptionColumn)) : null);
+  const descriptionAttribute = $derived(
+    descriptionColumn ? safeAttribute(columnKey(descriptionColumn)) : null,
+  );
   const avatarAttribute = $derived(avatarColumn ? safeAttribute(columnKey(avatarColumn)) : null);
 
   const cardValues = $derived<Record<string, TableCellValue>>(
@@ -180,7 +178,10 @@
     if (titleAttribute && !Object.prototype.hasOwnProperty.call(cardValues, titleAttribute)) {
       row[titleAttribute] = card.title ?? null;
     }
-    if (descriptionAttribute && !Object.prototype.hasOwnProperty.call(cardValues, descriptionAttribute)) {
+    if (
+      descriptionAttribute &&
+      !Object.prototype.hasOwnProperty.call(cardValues, descriptionAttribute)
+    ) {
       row[descriptionAttribute] = card.description ?? null;
     }
     if (avatarAttribute && !Object.prototype.hasOwnProperty.call(cardValues, avatarAttribute)) {
@@ -369,7 +370,8 @@
             source="kanban"
             {autoVisit}
             inlineInputClass="text-sm font-medium leading-5"
-            onInteraction={(event) => handleDisplayColumnInteraction(titleColumn, event, card.title)}
+            onInteraction={(event) =>
+              handleDisplayColumnInteraction(titleColumn, event, card.title)}
             onUpdated={(payload) => handleDisplayColumnUpdated(titleColumn, payload)}
             onError={(message) => onEditError?.(message)}
           >
@@ -396,7 +398,10 @@
         onInteraction={(event) => {
           if (avatarColumn) {
             onColumnClick?.({
-              name: card._column_editing?.[columnKey(avatarColumn)]?.emit ?? avatarColumn.editor?.emit ?? 'column-click',
+              name:
+                card._column_editing?.[columnKey(avatarColumn)]?.emit ??
+                avatarColumn.editor?.emit ??
+                'column-click',
               row: card,
               cardId: card.id,
               columnId: column.key,
@@ -411,7 +416,9 @@
           onColumnUpdated?.({ card, column: avatarColumn ?? fallbackColumn('avatar'), ...payload })}
         onError={(message) => onEditError?.(message)}
       >
-        <div class="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-600">
+        <div
+          class="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-600"
+        >
           {#if safeAvatarUrl && !avatarFailed}
             <img
               src={safeAvatarUrl}
@@ -523,7 +530,8 @@
       tableName={table?.name}
       source="kanban"
       {autoVisit}
-      onInteraction={(event) => handleDisplayColumnInteraction(descriptionColumn, event, card.description)}
+      onInteraction={(event) =>
+        handleDisplayColumnInteraction(descriptionColumn, event, card.description)}
       onUpdated={(payload) => handleDisplayColumnUpdated(descriptionColumn, payload)}
       onError={(message) => onEditError?.(message)}
     >
@@ -558,11 +566,7 @@
           >
             <dt class="sr-only">{field.column.label}</dt>
             {#if icon}
-              <CommonIcon
-                {icon}
-                class="size-3.5 shrink-0"
-                aria-hidden="true"
-              />
+              <CommonIcon {icon} class="size-3.5 shrink-0" aria-hidden="true" />
             {/if}
             <dd class="min-w-0 break-words">
               <EditableValue
@@ -574,7 +578,10 @@
                 {autoVisit}
                 onInteraction={(event) =>
                   onColumnClick?.({
-                    name: card._column_editing?.[field.key]?.emit ?? field.column.editor?.emit ?? 'column-click',
+                    name:
+                      card._column_editing?.[field.key]?.emit ??
+                      field.column.editor?.emit ??
+                      'column-click',
                     row: card,
                     cardId: card.id,
                     columnId: column.key,

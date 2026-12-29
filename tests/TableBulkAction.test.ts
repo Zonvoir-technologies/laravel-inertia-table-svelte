@@ -83,7 +83,12 @@ describe('TableBulkActions', () => {
         selectionMode: 'all',
         actions: [
           { key: 'custom', label: 'Custom', type: 'custom' },
-          { key: 'link', label: 'Link', type: 'link', url: { url: 'https://example.test', target: '_blank' } },
+          {
+            key: 'link',
+            label: 'Link',
+            type: 'link',
+            url: { url: 'https://example.test', target: '_blank' },
+          },
           { key: 'post', label: 'Post', type: 'action', endpoint: '/bulk' },
         ],
         onExecuted,
@@ -119,7 +124,13 @@ describe('TableBulkActions', () => {
         row: { id: 7 },
         selectedKeys: [1, 2],
         actions: [
-          { key: 'archive', label: 'Archive', type: 'action', endpoint: '/bulk/archive', data: { reason: 'stale' } },
+          {
+            key: 'archive',
+            label: 'Archive',
+            type: 'action',
+            endpoint: '/bulk/archive',
+            data: { reason: 'stale' },
+          },
         ],
         onExecuted,
       },

@@ -111,7 +111,9 @@ describe('useKanban hook', () => {
       json: async () => ({ ok: true, card: { id: 1, title: 'Task 1', group: 'done' } }),
     } as Response);
 
-    const { result, unmount } = mountHook(() => useKanban(payload, { onCardMoved, onStateCommitted }));
+    const { result, unmount } = mountHook(() =>
+      useKanban(payload, { onCardMoved, onStateCommitted }),
+    );
 
     const movePromise = result.moveCard(1, 'done');
     expect(result.inFlightCardIds.has('1')).toBe(true);
@@ -147,8 +149,12 @@ describe('useKanban hook', () => {
       }),
     );
     expect(onStateCommitted).toHaveBeenCalledTimes(1);
-    expect(onStateCommitted.mock.calls[0][0][0].cards.map((card: { id: number }) => card.id)).toEqual([2]);
-    expect(onStateCommitted.mock.calls[0][0][1].cards.map((card: { id: number }) => card.id)).toEqual([3, 1]);
+    expect(
+      onStateCommitted.mock.calls[0][0][0].cards.map((card: { id: number }) => card.id),
+    ).toEqual([2]);
+    expect(
+      onStateCommitted.mock.calls[0][0][1].cards.map((card: { id: number }) => card.id),
+    ).toEqual([3, 1]);
     expect(result.statusMessage).toContain('Task 1');
     unmount();
   });
@@ -214,7 +220,9 @@ describe('useKanban hook', () => {
       json: async () => ({ ok: true }),
     } as Response);
 
-    const { result, unmount } = mountHook(() => useKanban(payload, { onCardReordered, onStateCommitted }));
+    const { result, unmount } = mountHook(() =>
+      useKanban(payload, { onCardReordered, onStateCommitted }),
+    );
 
     const res = await result.reorderCards('todo', [2, 1]);
     expect(res.success).toBe(true);
@@ -233,7 +241,9 @@ describe('useKanban hook', () => {
       }),
     );
     expect(onCardReordered).toHaveBeenCalledWith({ column: 'todo', ids: [2, 1] });
-    expect(onStateCommitted.mock.calls[0][0][0].cards.map((card: { id: number }) => card.id)).toEqual([2, 1]);
+    expect(
+      onStateCommitted.mock.calls[0][0][0].cards.map((card: { id: number }) => card.id),
+    ).toEqual([2, 1]);
     unmount();
   });
 
@@ -254,6 +264,16 @@ describe('useKanban hook', () => {
     unmount();
   });
 
+  it('updates both counts when editing the group field', () => {
+    const payload = createSamplePayload();
+    for (const column of payload.columns) column.count = column.cards.length;
+    const { result, unmount } = mountHook(() => useKanban(payload));
+    const before = result.columns.map((column) => column.cards.length);
+    result.updateCard(1, { attribute: 'status' } as TableColumn, 'done');
+    expect(result.columns.map((column) => column.count)).toEqual([before[0] - 1, before[1] + 1]);
+    unmount();
+  });
+
   it('reorders columns and persists preferences', async () => {
     const payload = createSamplePayload();
     const onColumnsReordered = vi.fn();
@@ -263,7 +283,15 @@ describe('useKanban hook', () => {
       json: async () => ({ success: true }),
     } as Response);
 
-    const { result, unmount } = mountHook(() => useKanban(payload, { onColumnsReordered, onStateCommitted }));
+    const { result, unmount } = mountHook(() =>
+      useKanban(payload, {
+        table: {
+          columns: [{ attribute: 'title' }, { attribute: 'status' }],
+        } as import('../../src/types/table').TableDefinition,
+        onColumnsReordered,
+        onStateCommitted,
+      }),
+    );
 
     const res = await result.reorderColumns(['done', 'todo']);
     expect(res.success).toBe(true);
@@ -275,6 +303,7 @@ describe('useKanban hook', () => {
         method: 'POST',
         body: JSON.stringify({
           table: 'tasks',
+          columns: ['title', 'status'],
           settings: {
             kanban: {
               columns: ['done', 'todo'],
@@ -311,7 +340,9 @@ describe('useKanban hook', () => {
     const initial = createSamplePayload();
     const onStateCommitted = vi.fn();
     const kanbanBox = createRuneBox(initial);
-    const { result, unmount } = mountHook(() => useKanban(() => kanbanBox.value, { onStateCommitted }));
+    const { result, unmount } = mountHook(() =>
+      useKanban(() => kanbanBox.value, { onStateCommitted }),
+    );
 
     expect(result.columns[0].cards).toHaveLength(2);
     expect(result.columns[1].cards).toHaveLength(1);
@@ -336,7 +367,9 @@ describe('useKanban hook', () => {
     } as Response);
     await result.moveCard(1, 'done');
 
-    expect(onStateCommitted.mock.calls[0][0][0].cards.map((card: { id: number }) => card.id)).toEqual([2, 4]);
+    expect(
+      onStateCommitted.mock.calls[0][0][0].cards.map((card: { id: number }) => card.id),
+    ).toEqual([2, 4]);
     unmount();
   });
 
@@ -368,7 +401,10 @@ describe('useKanban hook', () => {
     const kanbanBox = createRuneBox(initial);
     const keyBox = createRuneBox('search=old');
     const { result, unmount } = mountHook(() =>
-      useKanban(() => kanbanBox.value, () => ({ dataKey: keyBox.value })),
+      useKanban(
+        () => kanbanBox.value,
+        () => ({ dataKey: keyBox.value }),
+      ),
     );
 
     const filteredPayload = createSamplePayload();

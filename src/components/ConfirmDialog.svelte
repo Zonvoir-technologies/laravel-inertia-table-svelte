@@ -43,6 +43,7 @@
   const darkState = useTableDarkMode();
 
   const close = (result: DialogResult): void => {
+    if (!open) return;
     open = false;
     onOpenChange?.(false);
 
@@ -80,7 +81,7 @@
 {#if open}
   <div
     use:portal={'body'}
-    use:focusTrap={{ enabled: open, onEscape: () => close('cancel') }}
+    use:focusTrap={{ enabled: open }}
     class={[
       'zt-confirm-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4',
       darkState.isDark ? 'dark' : '',
@@ -96,13 +97,16 @@
         close('cancel');
       }
     }}
-    onkeydown={(e) => {
-      if (e.key === 'Escape') {
+    onkeydown={(event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
         close('cancel');
       }
     }}
   >
-    <div class="w-full max-w-md rounded-xl border border-transparent bg-white p-6 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+    <div
+      class="w-full max-w-md rounded-xl border border-transparent bg-white p-6 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+    >
       <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">
         {title}
       </h2>
@@ -114,17 +118,10 @@
       {@render children?.()}
 
       <div class="mt-6 flex justify-end gap-2">
-        <CommonButton
-          variant="outline"
-          color="slate"
-          onclick={() => close('cancel')}
-        >
+        <CommonButton variant="outline" color="slate" onclick={() => close('cancel')}>
           {cancelLabel}
         </CommonButton>
-        <CommonButton
-          color={variantColor}
-          onclick={() => close('confirm')}
-        >
+        <CommonButton color={variantColor} onclick={() => close('confirm')}>
           {confirmLabel}
         </CommonButton>
       </div>

@@ -20,7 +20,9 @@ describe('useCellValue', () => {
   });
 
   it('uses the column default value for nullish row values', () => {
-    expect(useRawValue(column({ defaultValue: 'Unknown' }), { name: null } as TableRow)).toBe('Unknown');
+    expect(useRawValue(column({ defaultValue: 'Unknown' }), { name: null } as TableRow)).toBe(
+      'Unknown',
+    );
     expect(useRawValue(column({ defaultValue: 'Unknown' }), {} as TableRow)).toBe('Unknown');
   });
 

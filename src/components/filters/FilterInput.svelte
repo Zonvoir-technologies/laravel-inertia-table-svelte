@@ -13,19 +13,7 @@
 <script lang="ts">
   import FilterEditor from './FilterEditor.svelte';
 
-  let {
-    definition,
-    value,
-    compact = false,
-    onChange,
-    onEnter,
-  }: FilterInputProps = $props();
+  let { definition, value, compact = false, onChange, onEnter }: FilterInputProps = $props();
 </script>
 
-<FilterEditor
-  {definition}
-  {value}
-  {compact}
-  {onChange}
-  {onEnter}
-/>
+<FilterEditor {definition} {value} {compact} {onChange} {onEnter} />

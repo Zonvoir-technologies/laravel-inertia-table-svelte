@@ -82,7 +82,9 @@ describe('metadata driven filter editor & layouts', () => {
       },
     });
 
-    const comparatorSelect = container.querySelector('select[aria-label="Filter comparator"]') as HTMLSelectElement;
+    const comparatorSelect = container.querySelector(
+      'select[aria-label="Filter comparator"]',
+    ) as HTMLSelectElement;
     expect(Array.from(comparatorSelect.options).map((o) => o.text)).toEqual(['Equals', 'Between']);
 
     fireEvent.change(comparatorSelect, { target: { value: 'between' } });
@@ -117,7 +119,9 @@ describe('metadata driven filter editor & layouts', () => {
     const { container } = render(ControlledFilterInput, {
       props: { definition: definitions[1] },
     });
-    const select = container.querySelector('select[aria-label="Filter value"]') as HTMLSelectElement;
+    const select = container.querySelector(
+      'select[aria-label="Filter value"]',
+    ) as HTMLSelectElement;
 
     fireEvent.change(select, { target: { value: 'false' } });
     expect(JSON.parse(screen.getByTestId('draft-json').textContent!).value).toBe(false);
@@ -135,7 +139,9 @@ describe('metadata driven filter editor & layouts', () => {
     const { container } = render(ControlledFilterInput, { props: { definition } });
     expect(container.querySelector('select[aria-label="Filter comparator"]')).toBeNull();
 
-    const select = container.querySelector('select[aria-label="Filter value"]') as HTMLSelectElement;
+    const select = container.querySelector(
+      'select[aria-label="Filter value"]',
+    ) as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.text)).toEqual([
       'Yes',
       'No',
@@ -162,36 +168,48 @@ describe('metadata driven filter editor & layouts', () => {
     const { container } = render(ControlledFilterInput, {
       props: { definition: definitions[4] },
     });
-    const valueSelect = container.querySelector('select[aria-label="Filter value"]') as HTMLSelectElement;
+    const valueSelect = container.querySelector(
+      'select[aria-label="Filter value"]',
+    ) as HTMLSelectElement;
     fireEvent.change(valueSelect, { target: { value: '2' } });
     expect(JSON.parse(screen.getByTestId('draft-json').textContent!).value).toBe(0);
 
-    const comparatorSelect = container.querySelector('select[aria-label="Filter comparator"]') as HTMLSelectElement;
+    const comparatorSelect = container.querySelector(
+      'select[aria-label="Filter comparator"]',
+    ) as HTMLSelectElement;
     fireEvent.change(comparatorSelect, { target: { value: 'in' } });
 
-    const valuesSelect = container.querySelector('select[aria-label="Filter values"]') as HTMLSelectElement;
+    const valuesSelect = container.querySelector(
+      'select[aria-label="Filter values"]',
+    ) as HTMLSelectElement;
     Array.from(valuesSelect.options).forEach((opt) => {
       opt.selected = opt.value === '0' || opt.value === '1';
     });
     fireEvent.change(valuesSelect);
-    expect(JSON.parse(screen.getByTestId('draft-json').textContent!).value).toEqual(['active', 'on_leave']);
+    expect(JSON.parse(screen.getByTestId('draft-json').textContent!).value).toEqual([
+      'active',
+      'on_leave',
+    ]);
   });
 
-  it.each(definitions.filter((d) => d.type !== 'boolean'))('supports explicit null for $type', (definition) => {
-    const { container } = render(ControlledFilterInput, { props: { definition } });
-    const nullCheckbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+  it.each(definitions.filter((d) => d.type !== 'boolean'))(
+    'supports explicit null for $type',
+    (definition) => {
+      const { container } = render(ControlledFilterInput, { props: { definition } });
+      const nullCheckbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
 
-    fireEvent.click(nullCheckbox);
-    expect(JSON.parse(screen.getByTestId('draft-json').textContent!)).toEqual({
-      comparator: 'equals',
-      value: null,
-      active: true,
-    });
-    expect(container.querySelector('[aria-label="Filter value"]')).toBeNull();
+      fireEvent.click(nullCheckbox);
+      expect(JSON.parse(screen.getByTestId('draft-json').textContent!)).toEqual({
+        comparator: 'equals',
+        value: null,
+        active: true,
+      });
+      expect(container.querySelector('[aria-label="Filter value"]')).toBeNull();
 
-    fireEvent.click(nullCheckbox);
-    expect(JSON.parse(screen.getByTestId('draft-json').textContent!).value).toBe('');
-  });
+      fireEvent.click(nullCheckbox);
+      expect(JSON.parse(screen.getByTestId('draft-json').textContent!).value).toBe('');
+    },
+  );
 
   it.each([
     [3, 'between', ['1', '']],
@@ -217,74 +235,79 @@ describe('metadata driven filter editor & layouts', () => {
   it.each([
     ['panel', TableFilterPanel],
     ['drawer', TableFilterDrawer],
-  ] as const)('%s layout applies edits, removes, clears and reconciles authoritative state', (_label, Component) => {
-    const onClear = vi.fn();
-    const table = {
-      name: 'people',
-      filters: definitions,
-      state: { filters: [{ key: 'enabled', comparator: 'equals', value: false }] },
-    };
+  ] as const)(
+    '%s layout applies edits, removes, clears and reconciles authoritative state',
+    (_label, Component) => {
+      const onClear = vi.fn();
+      const table = {
+        name: 'people',
+        filters: definitions,
+        state: { filters: [{ key: 'enabled', comparator: 'equals', value: false }] },
+      };
 
-    const { container, rerender } = render(Component, {
-      props: {
+      const { container, rerender } = render(Component, {
+        props: {
+          open: true,
+          teleport: false,
+          table,
+          onClear,
+        },
+      });
+
+      expect(screen.getByLabelText('Active filters')).toHaveTextContent('Enabled Equals No');
+
+      const scoreField = container.querySelector('[data-filter-key="score"]') as HTMLElement;
+      const scoreComparator = scoreField.querySelector(
+        'select[aria-label="Filter comparator"]',
+      ) as HTMLSelectElement;
+      fireEvent.change(scoreComparator, { target: { value: 'between' } });
+      fireEvent.input(scoreField.querySelector('input[aria-label="Filter value 1"]')!, {
+        target: { value: '1' },
+      });
+
+      let applyBtn = screen.getByRole('button', { name: 'Apply Filters' });
+      expect(applyBtn).toBeDisabled();
+      fireEvent.click(applyBtn);
+      expect(router.visit).not.toHaveBeenCalled();
+
+      fireEvent.input(scoreField.querySelector('input[aria-label="Filter value 2"]')!, {
+        target: { value: '20' },
+      });
+      applyBtn = screen.getByRole('button', { name: 'Apply Filters' });
+      expect(applyBtn).not.toBeDisabled();
+      fireEvent.click(applyBtn);
+
+      let url = new URL(String(vi.mocked(router.visit).mock.calls[0][0]), window.location.origin);
+      expect(JSON.parse(url.searchParams.get('people[filters]')!)).toEqual([
+        { key: 'enabled', comparator: 'equals', value: false },
+        { key: 'score', comparator: 'between', value: ['1', '20'] },
+      ]);
+
+      rerender({ open: false, teleport: false, table, onClear });
+      rerender({
         open: true,
         teleport: false,
-        table,
+        table: {
+          ...table,
+          state: { filters: [{ key: 'enabled', comparator: 'equals', value: true }] },
+        },
         onClear,
-      },
-    });
+      });
 
-    expect(screen.getByLabelText('Active filters')).toHaveTextContent('Enabled Equals No');
+      expect(screen.getByLabelText('Active filters')).toHaveTextContent('Yes');
 
-    const scoreField = container.querySelector('[data-filter-key="score"]') as HTMLElement;
-    const scoreComparator = scoreField.querySelector('select[aria-label="Filter comparator"]') as HTMLSelectElement;
-    fireEvent.change(scoreComparator, { target: { value: 'between' } });
-    fireEvent.input(scoreField.querySelector('input[aria-label="Filter value 1"]')!, {
-      target: { value: '1' },
-    });
+      fireEvent.click(screen.getByRole('button', { name: /^Edit Enabled/ }));
+      const enabledField = container.querySelector('[data-filter-key="enabled"]') as HTMLElement;
+      expect(enabledField.contains(document.activeElement)).toBe(true);
 
-    let applyBtn = screen.getByRole('button', { name: 'Apply Filters' });
-    expect(applyBtn).toBeDisabled();
-    fireEvent.click(applyBtn);
-    expect(router.visit).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: /^Remove Enabled/ }));
+      url = new URL(String(vi.mocked(router.visit).mock.calls.at(-1)![0]), window.location.origin);
+      expect(url.searchParams.has('people[filters]')).toBe(false);
 
-    fireEvent.input(scoreField.querySelector('input[aria-label="Filter value 2"]')!, {
-      target: { value: '20' },
-    });
-    applyBtn = screen.getByRole('button', { name: 'Apply Filters' });
-    expect(applyBtn).not.toBeDisabled();
-    fireEvent.click(applyBtn);
-
-    let url = new URL(String(vi.mocked(router.visit).mock.calls[0][0]), window.location.origin);
-    expect(JSON.parse(url.searchParams.get('people[filters]')!)).toEqual([
-      { key: 'enabled', comparator: 'equals', value: false },
-      { key: 'score', comparator: 'between', value: ['1', '20'] },
-    ]);
-
-    rerender({ open: false, teleport: false, table, onClear });
-    rerender({
-      open: true,
-      teleport: false,
-      table: {
-        ...table,
-        state: { filters: [{ key: 'enabled', comparator: 'equals', value: true }] },
-      },
-      onClear,
-    });
-
-    expect(screen.getByLabelText('Active filters')).toHaveTextContent('Yes');
-
-    fireEvent.click(screen.getByRole('button', { name: /^Edit Enabled/ }));
-    const enabledField = container.querySelector('[data-filter-key="enabled"]') as HTMLElement;
-    expect(enabledField.contains(document.activeElement)).toBe(true);
-
-    fireEvent.click(screen.getByRole('button', { name: /^Remove Enabled/ }));
-    url = new URL(String(vi.mocked(router.visit).mock.calls.at(-1)![0]), window.location.origin);
-    expect(url.searchParams.has('people[filters]')).toBe(false);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reset All' }));
-    expect(onClear).toHaveBeenCalled();
-  });
+      fireEvent.click(screen.getByRole('button', { name: 'Reset All' }));
+      expect(onClear).toHaveBeenCalled();
+    },
+  );
 
   it('opens header dropdowns, displays set labels, applies, edits and clears', () => {
     vi.useFakeTimers();
@@ -307,7 +330,9 @@ describe('metadata driven filter editor & layouts', () => {
 
     fireEvent.click(trigger);
 
-    const select = document.body.querySelector('select[aria-label="Filter values"]') as HTMLSelectElement;
+    const select = document.body.querySelector(
+      'select[aria-label="Filter values"]',
+    ) as HTMLSelectElement;
     expect(select).not.toBeNull();
     expect(select.multiple).toBe(true);
     for (const option of Array.from(select.options)) {
@@ -341,10 +366,14 @@ describe('metadata driven filter editor & layouts', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Filter by Score' }));
-    const comparator = document.body.querySelector('select[aria-label="Filter comparator"]') as HTMLSelectElement;
+    const comparator = document.body.querySelector(
+      'select[aria-label="Filter comparator"]',
+    ) as HTMLSelectElement;
     fireEvent.change(comparator, { target: { value: 'between' } });
 
-    const input = document.body.querySelector('input[aria-label="Filter value 1"]') as HTMLInputElement;
+    const input = document.body.querySelector(
+      'input[aria-label="Filter value 1"]',
+    ) as HTMLInputElement;
     fireEvent.input(input, { target: { value: '10' } });
 
     vi.advanceTimersByTime(450);

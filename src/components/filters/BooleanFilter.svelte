@@ -40,10 +40,7 @@
   const valueOptions = $derived.by<SelectOption[]>(() => {
     const opts: SelectOption[] = [];
     if (hasEquals || hasNotEquals) {
-      opts.push(
-        { value: 'true', label: 'Yes' },
-        { value: 'false', label: 'No' },
-      );
+      opts.push({ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' });
     }
     if (definition.nullable && hasEquals) {
       opts.push({ value: 'null', label: 'Is null' });
@@ -110,11 +107,7 @@
         <label class={field.labelClass}>{field.displayLabel}</label>
       </div>
       {#if field.canClear}
-        <button
-          type="button"
-          class={field.clearButtonClass}
-          onclick={() => onChange?.(null)}
-        >
+        <button type="button" class={field.clearButtonClass} onclick={() => onChange?.(null)}>
           {tableConfig.labels.clear}
         </button>
       {/if}
@@ -127,7 +120,7 @@
       value={selectedChoice}
       options={valueOptions}
       ariaLabel="Filter value"
-      placeholder="Select a value"
+      placeholder={tableConfig.labels.selectValueLabel}
       {compact}
       onChange={changeValue}
     />

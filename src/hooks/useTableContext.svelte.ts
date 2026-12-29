@@ -7,7 +7,13 @@ import {
   type LoadingActionSetter,
 } from './useActions.svelte.js';
 import type { TableAction, TableDefinition, TableRow, TableRowKey } from '../types/table.js';
-import type { FilterComponentProps, FilterDefinition, FilterDraftState, FilterValue, TableFilterSource } from './useTableFilters.svelte.js';
+import type {
+  FilterComponentProps,
+  FilterDefinition,
+  FilterDraftState,
+  FilterValue,
+  TableFilterSource,
+} from './useTableFilters.svelte.js';
 
 type TableContextValue = TableDefinition;
 
@@ -57,7 +63,9 @@ export function provideCustomActionHandler(handler: () => NestedCustomActionHand
 
 export const useCustomActionHandler = (): NestedCustomActionHandler | null => {
   try {
-    const store = getContext<{ readonly value: NestedCustomActionHandler } | undefined>(CUSTOM_ACTION_CONTEXT_KEY);
+    const store = getContext<{ readonly value: NestedCustomActionHandler } | undefined>(
+      CUSTOM_ACTION_CONTEXT_KEY,
+    );
     return store ? store.value : null;
   } catch {
     return null;
@@ -89,7 +97,9 @@ export function provideFilterSlots(slots: () => FilterSlotsMap): void {
 
 export const useFilterSlots = (): FilterSlotsMap | null => {
   try {
-    const store = getContext<{ readonly value: FilterSlotsMap } | undefined>(FILTER_SLOTS_CONTEXT_KEY);
+    const store = getContext<{ readonly value: FilterSlotsMap } | undefined>(
+      FILTER_SLOTS_CONTEXT_KEY,
+    );
     return store ? store.value : null;
   } catch {
     return null;
@@ -108,7 +118,9 @@ export function provideCustomFilterComponents(components: () => CustomFilterComp
 
 export const useCustomFilterComponents = (): CustomFilterComponentMap | null => {
   try {
-    const store = getContext<{ readonly value: CustomFilterComponentMap } | undefined>(CUSTOM_FILTER_COMPONENTS_CONTEXT_KEY);
+    const store = getContext<{ readonly value: CustomFilterComponentMap } | undefined>(
+      CUSTOM_FILTER_COMPONENTS_CONTEXT_KEY,
+    );
     return store ? store.value : null;
   } catch {
     return null;
@@ -141,11 +153,17 @@ export const dispatchCustomAction = (options: DispatchCustomActionOptions): void
       const childResult = options.onCustomAction?.(action, keys, onFinish, context);
 
       if (options.parentHandler) {
-        const parentResult = options.parentHandler(action, keys, onFinish, context, options.hasChildListener);
+        const parentResult = options.parentHandler(
+          action,
+          keys,
+          onFinish,
+          context,
+          options.hasChildListener,
+        );
         return childResult && typeof childResult.then === 'function'
-          ? (parentResult && typeof parentResult.then === 'function'
-              ? Promise.all([childResult, parentResult]).then(() => undefined)
-              : childResult)
+          ? parentResult && typeof parentResult.then === 'function'
+            ? Promise.all([childResult, parentResult]).then(() => undefined)
+            : childResult
           : parentResult;
       }
 

@@ -122,7 +122,9 @@ describe('TableFilterHeader', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Filter by Name' }));
-    const input = document.body.querySelector('input[aria-label="Filter value"]') as HTMLInputElement;
+    const input = document.body.querySelector(
+      'input[aria-label="Filter value"]',
+    ) as HTMLInputElement;
     expect(input).not.toBeNull();
 
     fireEvent.input(input, { target: { value: 'ray' } });
@@ -146,7 +148,9 @@ describe('TableFilterHeader', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Filter by Name' }));
-    const input = document.body.querySelector('input[aria-label="Filter value"]') as HTMLInputElement;
+    const input = document.body.querySelector(
+      'input[aria-label="Filter value"]',
+    ) as HTMLInputElement;
     expect(input).not.toBeNull();
 
     fireEvent.input(input, { target: { value: 'john' } });
@@ -169,14 +173,18 @@ describe('TableFilterHeader', () => {
 
     fireEvent.click(trigger);
 
-    const select = document.body.querySelector('select[aria-label="Filter comparator"]') as HTMLSelectElement;
+    const select = document.body.querySelector(
+      'select[aria-label="Filter comparator"]',
+    ) as HTMLSelectElement;
     expect(select).not.toBeNull();
 
     fireEvent.change(select, { target: { value: 'contains' } });
     expect(trigger).toHaveTextContent('Contains');
     expect(select.value).toBe('contains');
 
-    const input = document.body.querySelector('input[aria-label="Filter value"]') as HTMLInputElement;
+    const input = document.body.querySelector(
+      'input[aria-label="Filter value"]',
+    ) as HTMLInputElement;
     fireEvent.input(input, { target: { value: 'foo' } });
 
     expect(trigger).toHaveTextContent('Contains');
